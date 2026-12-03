@@ -8,13 +8,15 @@
 
 ## 2. Implemented & Tested vs. Planned Architecture
 
-### Implemented and Tested (Stage 1 Only)
-- Minimal React shell (`client/src/App.tsx`) using the brand palette (`#0B0F0D`, `#134E2E`, `#D4AF37`, `#F7F5EE`), verified by `client/src/App.test.tsx`.
-- Minimal Node HTTP server (`server/src/app.ts`) exposing `GET /health` and JSON `404` responses, verified by `server/src/app.test.ts`.
-- Shared root TypeScript (`tsconfig.base.json`) and `vitest` tooling across workspaces.
+### Implemented and Tested (Stages 1–2)
+- **Stage 1:**
+  - Shared root TypeScript (`tsconfig.base.json`) and `vitest` tooling across `client/` and `server/`.
+  - Minimal Node HTTP server (`server/src/app.ts`) exposing `GET /health` and JSON `404` responses, verified by `server/src/app.test.ts`.
+- **Stage 2:**
+  - Mobile-first and desktop-responsive React shell (`client/src/App.tsx`, `client/src/index.css`) using the NGWU FC black, forest-green, gold, and warm-white visual direction and original unbranded stadium artwork (`client/src/assets/hero-footballer.jpg`), with a non-invented crest placeholder slot (`client/src/components/ui/ClubBrand.tsx`).
+  - Hash-synced client navigation (`client/src/hooks/useNavigation.ts`) across Home, Local Match Setup (`PlayLobbyPage`), Private 1v1 Lobby Preview (`JoinMatchPage`), 14-Player Roster (`RosterPage`), and Match Info (`RulesPage`), verified by `client/src/App.test.tsx` and `client/src/data/roster.test.ts`.
 
 ### Planned / Not Yet Implemented or Tested
-- **Stage 2:** Frontend shell, navigation, lobby entry points, and reusable UI components.
 - **Stage 3:** Backend data models, payload validation, modular stores, and HTTP rate limiting.
 - **Stage 4:** Install and integrate `phaser` for the 2D top-down pitch and canvas lifecycle.
 - **Stages 5–9:** Pitch, controls, physics, AI, and match rules (pure deterministic simulation isolated from rendering and transport).
