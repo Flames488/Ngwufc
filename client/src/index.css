@@ -1,0 +1,64 @@
+:root {
+  --ngwu-black: #0b0f0d;
+  --ngwu-forest: #134e2e;
+  --ngwu-gold: #d4af37;
+  --ngwu-warm-white: #f7f5ee;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--ngwu-black);
+  color: var(--ngwu-warm-white);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.app-shell {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: radial-gradient(circle at top, #183d28 0%, var(--ngwu-black) 70%);
+}
+
+.foundation-card {
+  width: 100%;
+  max-width: 26rem;
+  padding: 1.5rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--ngwu-gold);
+  background-color: rgba(11, 15, 13, 0.9);
+  text-align: center;
+}
+
+.foundation-badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background-color: var(--ngwu-forest);
+  border: 1px solid var(--ngwu-gold);
+  color: var(--ngwu-gold);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-size: 0.85rem;
+}
+
+.foundation-card h1 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1.35rem;
+}
+
+.foundation-card p {
+  margin: 0;
+  line-height: 1.5;
+  opacity: 0.9;
+}
