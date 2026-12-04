@@ -2,12 +2,13 @@
 
 ## 1. Current Status (Honest Baseline)
 
-- **Tested today (Stage 1):**
-  - Single-client UI render smoke test (`client/src/App.test.tsx`).
-  - Single-request HTTP `/health` and `404` tests (`server/src/app.test.ts`).
+- **Tested today (Stages 1–3):**
+  - Client navigation, roster, status messaging, route metadata, and accessible navigation behavior (`client/src/App.test.tsx`, `client/src/data/roster.test.ts`).
+  - HTTP `/health`, `404`, anonymous session creation, malformed/oversized payload rejection, and rate-limit responses (`server/src/app.test.ts`).
+  - In-memory room/session stores and fixed-window limiter behavior (`server/src/stores.test.ts`, `server/src/rateLimit.test.ts`).
 - **Not yet tested (architectural expectations only):**
-  - 100+ concurrent HTTP or WebSocket connections, concurrent 1v1 multiplayer rooms, fixed-tick server simulation CPU/jitter, disconnect/reconnect recovery under load, memory leak checks over sustained match churn, and rate-limit isolation.
-  - These tests will be executed as the corresponding stages (Stages 3, 10, and 11) are implemented.
+  - 100+ concurrent HTTP or WebSocket connections, concurrent 1v1 multiplayer rooms, fixed-tick server simulation CPU/jitter, disconnect/reconnect recovery under load, memory leak checks over sustained match churn, and rate-limit isolation under load.
+  - The Stage 3 API/load benchmark and later multiplayer/device tests have not been run.
 
 ---
 

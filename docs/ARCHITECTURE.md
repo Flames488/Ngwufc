@@ -8,7 +8,7 @@
 
 ## 2. Implemented & Tested vs. Planned Architecture
 
-### Implemented and Tested (Stages 1–2)
+### Implemented and Tested (Stages 1–3)
 - **Stage 1:**
   - Shared root TypeScript (`tsconfig.base.json`) and `vitest` tooling across `client/` and `server/`.
   - Minimal Node HTTP server (`server/src/app.ts`) exposing `GET /health` and JSON `404` responses, verified by `server/src/app.test.ts`.
@@ -17,14 +17,23 @@
   - Hash-synced navigation across Home, Local Match Setup Preview, Private 1v1 Lobby Preview, the 14-Player Roster, and Match Info. Route changes update document metadata and focus/announce the main content; unbuilt gameplay and online play are labeled as previews.
   - PWA manifest with a correctly sized square crest icon and a service worker that caches the app shell and same-origin static assets for offline revisits. No public deployment origin or canonical URL has been selected.
   - Essential behavior is verified by `client/src/App.test.tsx` and `client/src/data/roster.test.ts`; real-device visual review remains deferred to a consolidated review.
+- **Stage 3:**
+  - Node HTTP API keeps `GET /health` and adds `POST /api/v1/sessions` for opaque anonymous session records.
+  - Strict request-shape validation, JSON parsing, a 16 KiB request-body limit, and a per-IP fixed-window limiter (120 requests/minute, 429 with `Retry-After`) protect the HTTP boundary.
+  - Async `SessionStore` and `RoomStore` interfaces have in-memory `Map` adapters. The room store is a data foundation only; room creation, matchmaking, and lifecycle rules remain deferred.
+  - Server unit/integration tests cover session creation, invalid and oversized requests, rate limiting, and in-memory store behavior. Load testing has not been run.
 
 ### Planned / Not Yet Implemented or Tested
-- **Stage 3:** Backend data models, payload validation, modular stores, and HTTP rate limiting.
 - **Stage 4:** Install and integrate `phaser` for the 2D top-down pitch and canvas lifecycle.
 - **Stages 5–9:** Pitch, controls, physics, AI, and match rules (pure deterministic simulation isolated from rendering and transport).
 - **Stage 10:** Install and integrate `socket.io` and `socket.io-client` for authoritative private 1v1 online rooms.
 - **Persistence (Deferred):** Supabase is deferred until MVP gameplay and persistence requirements justify it.
 - **Load & concurrency verification:** Supporting 100+ concurrent users is an architectural requirement and target; it has **not** yet been load-tested in Stage 1.
+
+### Stage 3 Limitations
+- Session and room stores are in-memory and reset on process restart; no database, identity, authorization, expiry, or room endpoints are implemented.
+- Rate limiting keys on the direct socket IP and does not trust forwarded headers; deployments behind a proxy need an explicit trusted-proxy strategy.
+- The default HTTP limit is 120 requests per IP per minute. The 100+ concurrent-user target remains unverified.
 
 ## 3. Scalability Target & Principles (>= 100 Concurrent Users)
 
