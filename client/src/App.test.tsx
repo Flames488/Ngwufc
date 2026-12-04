@@ -46,6 +46,13 @@ describe("NGWU FC Stage 2 Frontend & Navigation", () => {
     fireEvent.click(screen.getByRole("button", { name: /Team B \(Even/i }));
     expect(screen.getByText(/Ebube/)).toBeTruthy();
     expect(screen.getByText(/Undecided \(4-a-side working assumption/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Preview Team B Setup" }));
+    expect(
+      screen.getByRole("img", {
+        name: "NGWU FC neutral top-down pitch preview with Team B selected",
+      })
+    ).toBeTruthy();
   });
 
   it("navigates to Join a Match and validates room code input", () => {

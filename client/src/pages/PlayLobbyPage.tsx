@@ -6,6 +6,7 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { ClubCrest } from "../components/ui/ClubCrest";
 import { ChevronRightIcon, PlayIcon } from "../components/ui/Icons";
+import { PhaserPitch } from "../components/game/PhaserPitch";
 
 export interface PlayLobbyPageProps {
   onNavigate: (route: AppRoute) => void;
@@ -129,8 +130,8 @@ export function PlayLobbyPage({ onNavigate }: PlayLobbyPageProps) {
             <div className="ngwu-step-kicker">Step 3</div>
             <h2 className="ngwu-card-title">Kickoff Readiness</h2>
             <p className="ngwu-card-subtitle">
-              Phaser 3 pitch rendering arrives in Stage 4 and local AI match simulation
-              in later stages. Preview the Stage 2 kickoff handoff below.
+              The responsive Stage 4 pitch shell is mounted below for visual preview.
+              Match simulation and AI remain deferred to later stages.
             </p>
             <div className="ngwu-action-row">
               <Button
@@ -147,11 +148,13 @@ export function PlayLobbyPage({ onNavigate }: PlayLobbyPageProps) {
             </div>
 
             {kickoffPreviewOpen ? (
-              <div className="ngwu-status-banner" role="status">
-                <strong>Stage 2 Boundary:</strong> Team {selectedTeam} is selected in UI
-                state. Live 2D pitch mounting starts in <strong>Stage 4</strong> once
-                Phaser 3 is integrated.
-              </div>
+              <>
+                <div className="ngwu-status-banner" role="status">
+                  <strong>Stage 4 Pitch Preview:</strong> Team {selectedTeam} is selected
+                  in UI state only. No live match is running.
+                </div>
+                <PhaserPitch teamLabel={`Team ${selectedTeam}`} />
+              </>
             ) : null}
           </Card>
         </div>

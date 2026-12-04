@@ -518,6 +518,48 @@
   background: rgba(19, 78, 46, 0.28);
 }
 
+.ngwu-pitch-preview {
+  margin-top: var(--space-4);
+  overflow: hidden;
+  border: 1px solid var(--ngwu-border-gold);
+  border-radius: var(--radius-md);
+  background: #245b37;
+}
+
+.ngwu-pitch-canvas {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 12rem;
+  overflow: hidden;
+}
+
+.ngwu-pitch-canvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.ngwu-pitch-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--ngwu-border-gold);
+  background: rgba(5, 8, 7, 0.92);
+  color: var(--ngwu-warm-white);
+  font-size: 0.82rem;
+}
+
+.ngwu-pitch-caption strong {
+  color: var(--ngwu-gold-bright);
+}
+
+.ngwu-pitch-caption span {
+  color: var(--ngwu-text-tertiary);
+  text-align: right;
+}
+
 /* Forms, Inputs & Room Code */
 .ngwu-form {
   display: grid;

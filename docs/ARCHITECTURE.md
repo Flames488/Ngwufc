@@ -22,9 +22,14 @@
   - Strict request-shape validation, JSON parsing, a 16 KiB request-body limit, and a per-IP fixed-window limiter (120 requests/minute, 429 with `Retry-After`) protect the HTTP boundary.
   - Async `SessionStore` and `RoomStore` interfaces have in-memory `Map` adapters. The room store is a data foundation only; room creation, matchmaking, and lifecycle rules remain deferred.
   - Server unit/integration tests cover session creation, invalid and oversized requests, rate limiting, and in-memory store behavior. Load testing has not been run.
+- **Stage 4:**
+  - The client includes Phaser 3 and a React-owned pitch mount in `client/src/components/game/PhaserPitch.tsx`.
+  - The pitch uses a neutral 960x540 responsive field shell with Phaser `FIT` scaling and WebGL/Canvas auto-selection.
+  - Game instances are destroyed on React unmount and are not mounted in jsdom test environments.
+  - The component is visual-only: no players, ball simulation, formation, AI, match clock, scoring, or hardcoded match rules are implemented.
 
 ### Planned / Not Yet Implemented or Tested
-- **Stage 4:** Install and integrate `phaser` for the 2D top-down pitch and canvas lifecycle.
+- **Stage 5:** Add local player controls and input plumbing after the pitch shell.
 - **Stages 5–9:** Pitch, controls, physics, AI, and match rules (pure deterministic simulation isolated from rendering and transport).
 - **Stage 10:** Install and integrate `socket.io` and `socket.io-client` for authoritative private 1v1 online rooms.
 - **Persistence (Deferred):** Supabase is deferred until MVP gameplay and persistence requirements justify it.

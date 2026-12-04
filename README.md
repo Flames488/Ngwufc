@@ -4,7 +4,7 @@ Browser-first, mobile-first top-down small-sided football game inspired by Ngwu 
 
 ## Project Structure
 
-- `client/` — React + TypeScript + Vite frontend (`Phaser 3` deferred to Stage 4; `socket.io-client` deferred to Stage 10).
+- `client/` — React + TypeScript + Vite frontend (`Phaser 3` is integrated for the Stage 4 pitch shell; `socket.io-client` is deferred to Stage 10).
 - `server/` — Node.js TypeScript backend using Node's built-in `node:http` module for Stage 1 health checks (`socket.io` deferred to Stage 10).
 - `docs/` — Architecture notes and undecided rule tracking.
 - `NGWU_FC_Master_Game_Brief_Gemini_Edition.pdf` & `NGWU_FC_Gemini_CLI_Stage_Execution_Guide.pdf` — Source-of-truth project documentation.

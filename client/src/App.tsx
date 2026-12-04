@@ -12,7 +12,8 @@ import { RulesPage } from "./pages/RulesPage";
 
 /**
  * NGWU FC Stage 2 responsive frontend shell and multi-view navigation.
- * Phaser 3 (Stage 4) and Socket.IO multiplayer (Stage 10) remain deferred.
+ * Phaser 3 pitch rendering (Stage 4) is available; match simulation and
+ * Socket.IO multiplayer (Stages 7–10) remain deferred.
  */
 export default function App() {
   const { route, navigate } = useNavigation();
