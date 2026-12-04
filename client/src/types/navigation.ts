@@ -15,8 +15,36 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: "rules", label: "Match Info", shortLabel: "Rules", hash: "#/rules" },
 ] as const;
 
+export const ROUTE_METADATA: Record<AppRoute, { title: string; description: string }> = {
+  home: {
+    title: "NGWU FC | Mobile-First Football Prototype",
+    description:
+      "Explore the NGWU FC football game prototype, official club roster, match setup previews, and undecided rules.",
+  },
+  play: {
+    title: "Local Match Setup Preview | NGWU FC",
+    description:
+      "Preview local match setup and team allocation for NGWU FC. The pitch and AI match are planned for later development.",
+  },
+  join: {
+    title: "Private Match Lobby Preview | NGWU FC",
+    description:
+      "Preview NGWU FC private room-code creation and validation. Online matches are planned and rooms are not connected yet.",
+  },
+  roster: {
+    title: "Official Squad Roster | NGWU FC",
+    description:
+      "Browse the NGWU FC official 14-player roster and current Team A and Team B allocations.",
+  },
+  rules: {
+    title: "Match Rules and Open Decisions | NGWU FC",
+    description:
+      "Review confirmed directions, working concepts, and undecided football rules for NGWU FC.",
+  },
+};
+
 export function parseRouteFromHash(hash: string): AppRoute {
-  const normalized = hash.replace(/^#\/?/, "").trim().toLowerCase();
+  const normalized = hash.replace(/^#\/?/, "").trim().toLowerCase().replace(/\/+$/, "");
   switch (normalized) {
     case "play":
       return "play";

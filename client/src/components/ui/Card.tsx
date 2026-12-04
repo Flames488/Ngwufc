@@ -6,7 +6,11 @@ export interface CardProps {
   children: ReactNode;
 }
 
-export function Card({ variant = "default", className = "", children }: CardProps) {
+export function Card({
+  variant = "default",
+  className = "",
+  children,
+}: CardProps) {
   const classes = [
     "ngwu-card",
     variant === "highlight" ? "ngwu-card--highlight" : "",

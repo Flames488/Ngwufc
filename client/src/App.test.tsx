@@ -13,22 +13,23 @@ afterEach(() => {
 });
 
 describe("NGWU FC Stage 2 Frontend & Navigation", () => {
-  it("renders the Stage 2 homepage hero, status badge, CTAs, and feature strip", () => {
+  it("renders the Stage 2 homepage hero, official crest, status badge, CTAs, and feature strip", () => {
     render(<App />);
 
-    expect(screen.getByText("The Ultimate Football Game")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "NGWU FC official club crest" })).toBeTruthy();
+    expect(screen.getByText("Mobile-First Football Prototype")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: /NGWU FC/i })).toBeTruthy();
     expect(screen.getByText("Real Football. Pure Skill. Endless Action.")).toBeTruthy();
-    expect(screen.getByText("Game Ready")).toBeTruthy();
+    expect(screen.getByText("Frontend Preview")).toBeTruthy();
 
     const hero = screen.getByRole("region", { name: "NGWU FC Hero" });
     expect(within(hero).getByRole("button", { name: /^Play Now$/i })).toBeTruthy();
     expect(within(hero).getByRole("button", { name: /^Join a Match$/i })).toBeTruthy();
 
-    expect(screen.getByText("Fast-Paced Gameplay")).toBeTruthy();
-    expect(screen.getByText("Multiplayer Matches")).toBeTruthy();
-    expect(screen.getByText("Fair & Balanced Competition")).toBeTruthy();
-    expect(screen.getByText("Play Anywhere Anytime")).toBeTruthy();
+    expect(screen.getByText("Small-Sided Football")).toBeTruthy();
+    expect(screen.getByText("Private 1v1 (Planned)")).toBeTruthy();
+    expect(screen.getByText("Official Club Roster")).toBeTruthy();
+    expect(screen.getByText("Mobile-First Design")).toBeTruthy();
   });
 
   it("navigates to Local Match Setup via hero Play Now and switches Team A / Team B", () => {
@@ -110,9 +111,16 @@ describe("NGWU FC Stage 2 Frontend & Navigation", () => {
     const toggle = screen.getByRole("button", { name: "Open navigation menu" });
     fireEvent.click(toggle);
     expect(screen.getByRole("navigation", { name: "Mobile navigation drawer" })).toBeTruthy();
+    expect(document.activeElement).toBe(
+      within(screen.getByRole("navigation", { name: "Mobile navigation drawer" })).getByRole(
+        "button",
+        { name: "Home" }
+      )
+    );
 
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("navigation", { name: "Mobile navigation drawer" })).toBeNull();
+    expect(document.activeElement).toBe(toggle);
 
     fireEvent.click(screen.getByRole("button", { name: "Open navigation menu" }));
     const drawer = screen.getByRole("navigation", { name: "Mobile navigation drawer" });
@@ -126,6 +134,17 @@ describe("NGWU FC Stage 2 Frontend & Navigation", () => {
     fireEvent.click(within(bottomNav).getByRole("button", { name: "Squad" }));
     expect(
       screen.getByRole("heading", { level: 1, name: /NGWU FC Official Squad Roster/i })
+    ).toBeTruthy();
+
+    fireEvent.click(within(bottomNav).getByRole("button", { name: "Rules" }));
+    expect(
+      screen.getByRole("heading", { level: 1, name: /Match Rules & Undecided Decisions/i })
+    ).toBeTruthy();
+
+    const footerNav = screen.getByRole("navigation", { name: "Footer navigation" });
+    fireEvent.click(within(footerNav).getByRole("button", { name: "Play Now" }));
+    expect(
+      screen.getByRole("heading", { level: 1, name: /Play Now — Local Match Setup/i })
     ).toBeTruthy();
   });
 
@@ -161,5 +180,31 @@ describe("NGWU FC Stage 2 Frontend & Navigation", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: /NGWU FC Official Squad Roster/i })
     ).toBeTruthy();
+  });
+
+  it("normalizes trailing slashes and updates page metadata for hash routes", () => {
+    render(<App />);
+
+    window.location.hash = "#/play/";
+    fireEvent(window, new HashChangeEvent("hashchange"));
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: /Play Now — Local Match Setup/i })
+    ).toBeTruthy();
+    expect(document.title).toBe("Local Match Setup Preview | NGWU FC");
+    expect(document.querySelector('meta[name="description"]')?.getAttribute("content")).toMatch(
+      /pitch and AI match are planned/
+    );
+  });
+
+  it("provides a skip link and announces route changes", () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole("link", { name: "Skip to main content" }));
+    expect(document.activeElement).toBe(document.getElementById("main-content"));
+
+    window.location.hash = "#/roster";
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    expect(screen.getByText("Official Squad Roster | NGWU FC", { selector: "p" })).toBeTruthy();
   });
 });

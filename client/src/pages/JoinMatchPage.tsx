@@ -3,6 +3,7 @@ import { type AppRoute } from "../types/navigation";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
+import { ClubCrest } from "../components/ui/ClubCrest";
 import { CheckIcon, CopyIcon, UsersIcon } from "../components/ui/Icons";
 
 export interface JoinMatchPageProps {
@@ -107,34 +108,34 @@ export function JoinMatchPage({ onNavigate }: JoinMatchPageProps) {
   return (
     <section className="ngwu-container ngwu-page" aria-label="Join a Match Lobby">
       <div className="ngwu-page-hero">
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-          <Badge tone="forest">Private 1v1 Online Lobby</Badge>
-          <Badge tone="open">Stage 2 UI Preview — Sync in Stage 10</Badge>
+        <div className="ngwu-page-hero-top">
+          <div className="ngwu-stack">
+            <div className="ngwu-badge-row">
+              <Badge tone="forest">Private 1v1 Online Lobby</Badge>
+              <Badge tone="open">Stage 2 UI Preview — Sync in Stage 10</Badge>
+            </div>
+            <h1 className="ngwu-page-title">Join a Private 1v1 Match</h1>
+            <p className="ngwu-page-lead">
+              Private 1v1 online play is planned for a later stage. Preview room-code
+              creation and validation below; no rooms are created or connected yet.
+            </p>
+          </div>
+          <ClubCrest size="md" decorative />
         </div>
-        <h1 className="ngwu-page-title">Join a Private 1v1 Match</h1>
-        <p className="ngwu-page-lead">
-          Online matches connect two friends on separate phones using a private room
-          code or invite link, backed by an authoritative server in Stage 10. Here you
-          can preview the room creation and join flows.
-        </p>
       </div>
 
       <div className="ngwu-two-col">
         <Card variant="highlight">
-          <Badge tone="gold">Host a Friend</Badge>
-          <h2 style={{ margin: "0.75rem 0 0.4rem", fontSize: "1.2rem" }}>
-            Create Private Room (Preview)
-          </h2>
-          <p style={{ margin: "0 0 1rem", color: "var(--ngwu-muted-white)", fontSize: "0.92rem", lineHeight: 1.5 }}>
+          <div className="ngwu-step-kicker">Host Room</div>
+          <h2 className="ngwu-card-title">Create Private Room (Preview)</h2>
+          <p className="ngwu-card-subtitle">
             In Stage 10, the server will issue authoritative room codes and enforce room
             capacity and reconnection tokens.
           </p>
 
           <div className="ngwu-room-code-box">
             <div>
-              <div style={{ fontSize: "0.75rem", color: "var(--ngwu-subtle-white)" }}>
-                PREVIEW ROOM CODE
-              </div>
+              <div className="ngwu-room-code-label">Preview Room Code</div>
               <div className="ngwu-room-code" data-testid="preview-room-code">
                 {createdCode}
               </div>
@@ -155,32 +156,31 @@ export function JoinMatchPage({ onNavigate }: JoinMatchPageProps) {
           </div>
 
           {copyStatus === "unavailable" ? (
-            <p className="ngwu-form-error" role="status" style={{ marginTop: "0.55rem" }}>
-              Clipboard access is unavailable in this browser context. Select and copy the code manually.
+            <p className="ngwu-form-error" role="status" style={{ marginTop: "0.65rem" }}>
+              Clipboard access is unavailable in this browser context. Select and copy
+              the code manually.
             </p>
           ) : null}
 
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginTop: "1rem" }}>
+          <div className="ngwu-action-row">
             <Button variant="secondary" onClick={handleGenerateCode}>
               Generate New Preview Code
             </Button>
             <Button variant="ghost" onClick={() => onNavigate("play")}>
-              Practice Local vs AI
+              View Local Match Setup
             </Button>
           </div>
         </Card>
 
         <Card>
-          <Badge tone="forest">Join by Code</Badge>
-          <h2 style={{ margin: "0.75rem 0 0.4rem", fontSize: "1.2rem" }}>
-            Enter Friend&apos;s Room Code
-          </h2>
-          <p style={{ margin: "0 0 1rem", color: "var(--ngwu-muted-white)", fontSize: "0.92rem", lineHeight: 1.5 }}>
+          <div className="ngwu-step-kicker">Enter Room</div>
+          <h2 className="ngwu-card-title">Enter Friend&apos;s Room Code</h2>
+          <p className="ngwu-card-subtitle">
             Enter the room code shared by your opponent. Real-time Socket.IO room
             connection is deferred until Stage 10.
           </p>
 
-          <form onSubmit={handleJoinSubmit} style={{ display: "grid", gap: "0.9rem" }} noValidate>
+          <form className="ngwu-form" onSubmit={handleJoinSubmit} noValidate>
             <div className="ngwu-field">
               <label htmlFor="room-code-input" className="ngwu-label">
                 Room Code
@@ -189,10 +189,11 @@ export function JoinMatchPage({ onNavigate }: JoinMatchPageProps) {
                 id="room-code-input"
                 name="roomCode"
                 type="text"
-                className="ngwu-input"
+                className="ngwu-input ngwu-input--code"
                 placeholder="e.g. NG4A7K"
                 maxLength={8}
                 autoCapitalize="characters"
+                autoComplete="off"
                 value={roomInput}
                 onChange={(event) => {
                   setRoomInput(event.target.value);
@@ -218,17 +219,7 @@ export function JoinMatchPage({ onNavigate }: JoinMatchPageProps) {
             </Button>
 
             {joinedPreviewCode ? (
-              <div
-                role="status"
-                style={{
-                  padding: "0.85rem",
-                  borderRadius: "0.6rem",
-                  border: "1px solid var(--ngwu-border-forest)",
-                  background: "rgba(19, 78, 46, 0.35)",
-                  fontSize: "0.88rem",
-                  lineHeight: 1.5,
-                }}
-              >
+              <div className="ngwu-status-banner ngwu-status-banner--forest" role="status">
                 Room code <strong>{joinedPreviewCode}</strong> passed client format
                 validation. Live Socket.IO room joining will connect in{" "}
                 <strong>Stage 10</strong>.

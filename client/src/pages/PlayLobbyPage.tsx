@@ -4,6 +4,7 @@ import { type AppRoute } from "../types/navigation";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
+import { ClubCrest } from "../components/ui/ClubCrest";
 import { ChevronRightIcon, PlayIcon } from "../components/ui/Icons";
 
 export interface PlayLobbyPageProps {
@@ -19,29 +20,38 @@ export function PlayLobbyPage({ onNavigate }: PlayLobbyPageProps) {
   return (
     <section className="ngwu-container ngwu-page" aria-label="Local Match Lobby">
       <div className="ngwu-page-hero">
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-          <Badge tone="gold">Local Match vs AI</Badge>
-          <Badge tone="open">Stage 2 Lobby Preview</Badge>
+        <div className="ngwu-page-hero-top">
+          <div className="ngwu-stack">
+            <div className="ngwu-badge-row">
+              <Badge tone="gold">Local Match vs AI</Badge>
+              <Badge tone="open">Stage 2 Lobby Preview</Badge>
+            </div>
+            <h1 className="ngwu-page-title">Play Now — Local Match Setup</h1>
+            <p className="ngwu-page-lead">
+              Preview the planned local-match setup on phones and desktop. Team
+              selection uses the official 14-player club allocation; the pitch and AI
+              match are not available yet.
+            </p>
+          </div>
+          <ClubCrest size="md" decorative />
         </div>
-        <h1 className="ngwu-page-title">Play Now — Local Match Setup</h1>
-        <p className="ngwu-page-lead">
-          First milestone focus: a responsive local match against AI on mobile and
-          desktop. Team selection and lineup preview use the official 14-player club
-          allocation while keeping unconfirmed match rules open.
-        </p>
       </div>
 
       <div className="ngwu-two-col">
         <Card variant="highlight">
-          <h2 style={{ margin: "0 0 0.75rem", fontSize: "1.2rem" }}>
-            1. Choose Your Side
-          </h2>
-          <p style={{ margin: "0 0 1rem", color: "var(--ngwu-muted-white)", fontSize: "0.92rem" }}>
+          <div className="ngwu-step-kicker">Step 1</div>
+          <h2 className="ngwu-card-title">Choose Your Side</h2>
+          <p className="ngwu-card-subtitle">
             Roster numbering determines side allocation only: odd numbers play for Team
             A and even numbers play for Team B.
           </p>
 
-          <div className="ngwu-tab-group" role="group" aria-label="Choose team side">
+          <div
+            className="ngwu-tab-group"
+            role="group"
+            aria-label="Choose team side"
+            style={{ marginTop: "1rem" }}
+          >
             <button
               type="button"
               className="ngwu-tab"
@@ -60,51 +70,35 @@ export function PlayLobbyPage({ onNavigate }: PlayLobbyPageProps) {
             </button>
           </div>
 
-          <div style={{ marginTop: "1.25rem" }}>
-            <h3 style={{ margin: "0 0 0.65rem", fontSize: "0.95rem", color: "var(--ngwu-gold-bright)" }}>
+          <div className="ngwu-squad-sheet-header">
+            <h3 className="ngwu-squad-sheet-title">
               Eligible Club Pool — Team {selectedTeam} ({selectedRoster.length} Players)
             </h3>
-            <div style={{ display: "grid", gap: "0.45rem" }}>
-              {selectedRoster.map((player) => (
-                <div
-                  key={player.number}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    padding: "0.55rem 0.75rem",
-                    borderRadius: "0.5rem",
-                    background: "rgba(255, 255, 255, 0.04)",
-                    border: "1px solid var(--ngwu-border-subtle)",
-                  }}
-                >
-                  <span>
-                    <strong>#{player.number}</strong> {player.name}
-                  </span>
-                  <span style={{ fontSize: "0.78rem", color: "var(--ngwu-subtle-white)" }}>
-                    {player.baseRatingLabel}
-                  </span>
+            <Badge tone="forest">Fair Pool</Badge>
+          </div>
+
+          <div className="ngwu-squad-list">
+            {selectedRoster.map((player) => (
+              <div key={player.number} className="ngwu-squad-row">
+                <div className="ngwu-squad-row-left">
+                  <span className="ngwu-squad-num">#{player.number}</span>
+                  <span className="ngwu-squad-name">{player.name}</span>
                 </div>
-              ))}
-            </div>
+                <span className="ngwu-squad-meta">{player.baseRatingLabel}</span>
+              </div>
+            ))}
           </div>
         </Card>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+        <div className="ngwu-stack">
           <Card>
-            <Badge tone="open">Provisional Match Settings</Badge>
-            <h2 style={{ margin: "0.75rem 0 0.5rem", fontSize: "1.2rem" }}>
-              2. Match Rules &amp; Format Status
-            </h2>
-            <ul
-              style={{
-                margin: "0 0 1rem",
-                paddingLeft: "1.15rem",
-                color: "var(--ngwu-muted-white)",
-                lineHeight: 1.65,
-                fontSize: "0.92rem",
-              }}
-            >
+            <div className="ngwu-step-kicker">Step 2</div>
+            <h2 className="ngwu-card-title">Match Rules &amp; Format Status</h2>
+            <p className="ngwu-card-subtitle">
+              Unconfirmed rules remain open until playtested and confirmed by the club
+              owner.
+            </p>
+            <ul className="ngwu-rule-summary-list">
               <li>
                 <strong>On-pitch count:</strong> Undecided (4-a-side working assumption
                 awaiting confirmation)
@@ -132,38 +126,28 @@ export function PlayLobbyPage({ onNavigate }: PlayLobbyPageProps) {
           </Card>
 
           <Card variant="highlight">
-            <h2 style={{ margin: "0 0 0.5rem", fontSize: "1.2rem" }}>
-              3. Kickoff Readiness
-            </h2>
-            <p style={{ margin: "0 0 1rem", color: "var(--ngwu-muted-white)", fontSize: "0.92rem" }}>
-              Phaser 3 pitch rendering arrives in Stage 4 and local AI simulation in
-              later stages. Preview the Stage 2 kickoff handoff below.
+            <div className="ngwu-step-kicker">Step 3</div>
+            <h2 className="ngwu-card-title">Kickoff Readiness</h2>
+            <p className="ngwu-card-subtitle">
+              Phaser 3 pitch rendering arrives in Stage 4 and local AI match simulation
+              in later stages. Preview the Stage 2 kickoff handoff below.
             </p>
-            <Button
-              variant="primary"
-              size="lg"
-              fullWidth
-              leftIcon={<PlayIcon width={18} height={18} />}
-              onClick={() => setKickoffPreviewOpen((prev) => !prev)}
-            >
-              {kickoffPreviewOpen
-                ? "Hide Kickoff Status"
-                : `Prepare Match (Team ${selectedTeam} vs AI)`}
-            </Button>
+            <div className="ngwu-action-row">
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                leftIcon={<PlayIcon width={18} height={18} />}
+                onClick={() => setKickoffPreviewOpen((prev) => !prev)}
+              >
+                {kickoffPreviewOpen
+                  ? "Hide Kickoff Status"
+                  : `Preview Team ${selectedTeam} Setup`}
+              </Button>
+            </div>
 
             {kickoffPreviewOpen ? (
-              <div
-                role="status"
-                style={{
-                  marginTop: "0.9rem",
-                  padding: "0.85rem",
-                  borderRadius: "0.6rem",
-                  border: "1px solid var(--ngwu-border-gold)",
-                  background: "rgba(212, 175, 55, 0.1)",
-                  fontSize: "0.88rem",
-                  lineHeight: 1.5,
-                }}
-              >
+              <div className="ngwu-status-banner" role="status">
                 <strong>Stage 2 Boundary:</strong> Team {selectedTeam} is selected in UI
                 state. Live 2D pitch mounting starts in <strong>Stage 4</strong> once
                 Phaser 3 is integrated.

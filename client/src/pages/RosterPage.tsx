@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { CLUB_ROSTER, type TeamSide } from "../data/roster";
+import { CLUB_ROSTER, TEAM_A_ROSTER, TEAM_B_ROSTER, type TeamSide } from "../data/roster";
 import { Badge } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
+import { ClubCrest } from "../components/ui/ClubCrest";
 
 type TeamFilter = "ALL" | TeamSide;
 
@@ -29,16 +30,40 @@ export function RosterPage() {
   return (
     <section className="ngwu-container ngwu-page" aria-label="NGWU FC Squad Roster">
       <div className="ngwu-page-hero">
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-          <Badge tone="gold">14 Eligible Players</Badge>
-          <Badge tone="forest">Equal Base Ratings</Badge>
+        <div className="ngwu-page-hero-top">
+          <div className="ngwu-stack">
+            <div className="ngwu-badge-row">
+              <Badge tone="gold">14 Eligible Players</Badge>
+              <Badge tone="forest">Equal Base Ratings</Badge>
+            </div>
+            <h1 className="ngwu-page-title">NGWU FC Official Squad Roster</h1>
+            <p className="ngwu-page-lead">
+              Odd roster numbers belong to Team A and even numbers belong to Team B.
+              Numbering decides side allocation only—never position, base rating, or
+              permanent starter/substitute status.
+            </p>
+          </div>
+          <ClubCrest size="md" decorative />
         </div>
-        <h1 className="ngwu-page-title">NGWU FC Official Squad Roster</h1>
-        <p className="ngwu-page-lead">
-          Odd roster numbers belong to Team A and even numbers belong to Team B.
-          Numbering decides side allocation only—never position, base rating, or
-          permanent starter/substitute status.
-        </p>
+      </div>
+
+      <div className="ngwu-stats-strip" aria-label="Squad summary">
+        <div className="ngwu-stat-tile">
+          <div className="ngwu-stat-value">{CLUB_ROSTER.length}</div>
+          <div className="ngwu-stat-label">Total Club Players</div>
+        </div>
+        <div className="ngwu-stat-tile">
+          <div className="ngwu-stat-value">{TEAM_A_ROSTER.length}</div>
+          <div className="ngwu-stat-label">Team A (Odd #)</div>
+        </div>
+        <div className="ngwu-stat-tile">
+          <div className="ngwu-stat-value">{TEAM_B_ROSTER.length}</div>
+          <div className="ngwu-stat-label">Team B (Even #)</div>
+        </div>
+        <div className="ngwu-stat-tile">
+          <div className="ngwu-stat-value">Equal</div>
+          <div className="ngwu-stat-label">Base Player Ratings</div>
+        </div>
       </div>
 
       <Card>
@@ -70,7 +95,7 @@ export function RosterPage() {
             </button>
           </div>
 
-          <div className="ngwu-field" style={{ minWidth: "14rem" }}>
+          <div className="ngwu-field ngwu-search-field">
             <label htmlFor="roster-search" className="ngwu-label">
               Find Player
             </label>
@@ -78,7 +103,7 @@ export function RosterPage() {
               id="roster-search"
               type="search"
               className="ngwu-input"
-              placeholder="Search name or #..."
+              placeholder="Search name or #1–14..."
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
             />
@@ -88,7 +113,7 @@ export function RosterPage() {
 
       {filteredPlayers.length === 0 ? (
         <Card>
-          <p style={{ margin: 0, color: "var(--ngwu-muted-white)" }}>
+          <p className="ngwu-card-subtitle" style={{ marginTop: 0 }}>
             No squad players matched your search filter.
           </p>
         </Card>
@@ -100,10 +125,13 @@ export function RosterPage() {
                 #{player.number}
               </div>
               <div className="ngwu-player-meta">
-                <div className="ngwu-player-name">{player.name}</div>
-                <div className="ngwu-player-sub">
-                  Team {player.team} &bull; {player.baseRatingLabel}
+                <div className="ngwu-player-name-row">
+                  <span className="ngwu-player-name">{player.name}</span>
+                  <Badge tone={player.team === "A" ? "gold" : "forest"}>
+                    Team {player.team}
+                  </Badge>
                 </div>
+                <div className="ngwu-player-sub">{player.baseRatingLabel}</div>
                 <div className="ngwu-player-sub">{player.permanentRole}</div>
               </div>
             </div>

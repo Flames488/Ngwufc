@@ -4,6 +4,7 @@ import { type AppRoute } from "../types/navigation";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
+import { ClubCrest } from "../components/ui/ClubCrest";
 import {
   BoltIcon,
   ChevronRightIcon,
@@ -34,27 +35,30 @@ export function HomePage({ onNavigate }: HomePageProps) {
   return (
     <>
       <section className="ngwu-hero-section" aria-label="NGWU FC Hero">
-        <div className="ngwu-hero-media">
+        <div className="ngwu-hero-stage">
           <div className="ngwu-hero-backdrop" aria-hidden="true">
             <img
               src={heroFootballerUrl}
               alt=""
               className="ngwu-hero-img"
               loading="eager"
-              decoding="async"
+              fetchPriority="high"
             />
             <div className="ngwu-hero-scrim" />
-            <div className="ngwu-floodlight-left" />
+            <div className="ngwu-hero-floodlight" />
           </div>
 
           <div className="ngwu-container ngwu-hero-content">
-            <div className="ngwu-eyebrow-row">
-              <span className="ngwu-eyebrow-slashes" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-              </span>
-              <span className="ngwu-eyebrow-pill">The Ultimate Football Game</span>
+            <div className="ngwu-hero-club-row">
+              <ClubCrest size="lg" />
+              <div className="ngwu-eyebrow-row">
+                <span className="ngwu-eyebrow-slashes" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+                <span className="ngwu-eyebrow-pill">Mobile-First Football Prototype</span>
+              </div>
             </div>
 
             <h1 className="ngwu-hero-title">
@@ -66,9 +70,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
             </p>
 
             <p className="ngwu-hero-description">
-              Experience fast-paced small-sided community football built for mobile
-              browsers and desktop. Sharpen your game against AI, then challenge
-              friends in private 1v1 matches.
+              Explore the official club roster, review open match rules, and preview
+              local and private match setup. Gameplay and online rooms are planned for
+              later development.
             </p>
 
             <div className="ngwu-hero-ctas">
@@ -85,7 +89,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
               <Button
                 variant="secondary"
                 size="lg"
-                leftIcon={<UsersIcon width={20} height={20} />}
+                leftIcon={<UsersIcon width={19} height={19} />}
                 onClick={() => onNavigate("join")}
               >
                 Join a Match
@@ -113,68 +117,72 @@ export function HomePage({ onNavigate }: HomePageProps) {
             <div>
               <h2 className="ngwu-section-title">Club Matchday Hub</h2>
               <p className="ngwu-section-subtitle">
-                Explore Stage 2 lobby entry points, the 14-player club roster, and open
-                match rule status.
+                Enter local match setup, private room lobbies, the 14-player club
+                squad, and open match rules.
               </p>
             </div>
             <Badge tone="open">Rules Open for Confirmation</Badge>
           </div>
 
           <div className="ngwu-hub-grid">
-            <Card variant="highlight">
-              <Badge tone="gold">Local Prototype Priority</Badge>
-              <h3 style={{ margin: "0.75rem 0 0.4rem" }}>Match vs AI Lobby</h3>
-              <p style={{ margin: "0 0 1rem", color: "var(--ngwu-muted-white)", fontSize: "0.92rem", lineHeight: 1.5 }}>
-                Pick Team A or Team B, preview the fair squad allocation, and prepare
-                for the Stage 4 top-down pitch.
-              </p>
+            <Card variant="highlight" className="ngwu-hub-card">
+              <div className="ngwu-hub-card-body">
+                <div>
+                  <Badge tone="gold">Local Prototype Priority</Badge>
+                </div>
+                <h3 className="ngwu-hub-card-title">Match vs AI Lobby</h3>
+                <p className="ngwu-hub-card-copy">
+                  Select Team A or Team B, preview the fair 14-player club allocation,
+                  and prepare for the Stage 4 top-down pitch.
+                </p>
+              </div>
               <Button
                 variant="primary"
                 fullWidth
-                rightIcon={<ChevronRightIcon width={18} height={18} />}
+                rightIcon={<ChevronRightIcon width={17} height={17} />}
                 onClick={() => onNavigate("play")}
               >
                 Open Match Lobby
               </Button>
             </Card>
 
-            <Card>
-              <Badge tone="forest">Private 1v1 Entry</Badge>
-              <h3 style={{ margin: "0.75rem 0 0.4rem" }}>Friend Room Lobby</h3>
-              <p style={{ margin: "0 0 1rem", color: "var(--ngwu-muted-white)", fontSize: "0.92rem", lineHeight: 1.5 }}>
-                Preview private room code creation and room joining UI ahead of Stage 10
-                authoritative online sync.
-              </p>
+            <Card className="ngwu-hub-card">
+              <div className="ngwu-hub-card-body">
+                <div>
+                  <Badge tone="forest">Private 1v1 Entry</Badge>
+                </div>
+                <h3 className="ngwu-hub-card-title">Friend Room Lobby</h3>
+                <p className="ngwu-hub-card-copy">
+                  Preview private room code creation and room joining flows ahead of
+                  Stage 10 authoritative online synchronization.
+                </p>
+              </div>
               <Button
                 variant="secondary"
                 fullWidth
-                rightIcon={<ChevronRightIcon width={18} height={18} />}
+                rightIcon={<ChevronRightIcon width={17} height={17} />}
                 onClick={() => onNavigate("join")}
               >
                 Enter Room Lobby
               </Button>
             </Card>
 
-            <Card>
-              <Badge tone="open">14 Club Players</Badge>
-              <h3 style={{ margin: "0.75rem 0 0.4rem" }}>Roster &amp; Match Info</h3>
-              <p style={{ margin: "0 0 1rem", color: "var(--ngwu-muted-white)", fontSize: "0.92rem", lineHeight: 1.5 }}>
-                View Team A (odd) and Team B (even) allocations with equal base ratings,
-                plus undecided rules tracking.
-              </p>
-              <div style={{ display: "flex", gap: "0.6rem" }}>
-                <Button
-                  variant="ghost"
-                  fullWidth
-                  onClick={() => onNavigate("roster")}
-                >
+            <Card className="ngwu-hub-card">
+              <div className="ngwu-hub-card-body">
+                <div>
+                  <Badge tone="open">14 Club Players</Badge>
+                </div>
+                <h3 className="ngwu-hub-card-title">Roster &amp; Match Info</h3>
+                <p className="ngwu-hub-card-copy">
+                  Browse Team A (odd) and Team B (even) allocations with equal base
+                  ratings alongside undecided match rules.
+                </p>
+              </div>
+              <div className="ngwu-hub-actions">
+                <Button variant="ghost" fullWidth onClick={() => onNavigate("roster")}>
                   Squad
                 </Button>
-                <Button
-                  variant="ghost"
-                  fullWidth
-                  onClick={() => onNavigate("rules")}
-                >
+                <Button variant="ghost" fullWidth onClick={() => onNavigate("rules")}>
                   Match Info
                 </Button>
               </div>

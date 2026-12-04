@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { type AppRoute } from "../../types/navigation";
-import { HomeIcon, PlayIcon, TrophyIcon, UsersIcon } from "../ui/Icons";
+import { HomeIcon, InfoIcon, PlayIcon, TrophyIcon, UsersIcon } from "../ui/Icons";
 
 export interface MobileBottomNavProps {
   activeRoute: AppRoute;
@@ -16,6 +16,7 @@ const MOBILE_TABS: ReadonlyArray<{
   { id: "play", label: "Play", icon: <PlayIcon className="ngwu-bottom-nav-icon" /> },
   { id: "join", label: "Join", icon: <UsersIcon className="ngwu-bottom-nav-icon" /> },
   { id: "roster", label: "Squad", icon: <TrophyIcon className="ngwu-bottom-nav-icon" /> },
+  { id: "rules", label: "Rules", icon: <InfoIcon className="ngwu-bottom-nav-icon" /> },
 ];
 
 export function MobileBottomNav({ activeRoute, onNavigate }: MobileBottomNavProps) {

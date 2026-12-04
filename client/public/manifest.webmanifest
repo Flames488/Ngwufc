@@ -1,0 +1,17 @@
+{
+  "name": "NGWU FC",
+  "short_name": "NGWU FC",
+  "description": "Mobile-first football game prototype with the NGWU FC squad and match setup previews.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050807",
+  "theme_color": "#050807",
+  "icons": [
+    {
+      "src": "/ngwu-fc-crest-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

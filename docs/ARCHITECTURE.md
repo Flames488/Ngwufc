@@ -13,8 +13,10 @@
   - Shared root TypeScript (`tsconfig.base.json`) and `vitest` tooling across `client/` and `server/`.
   - Minimal Node HTTP server (`server/src/app.ts`) exposing `GET /health` and JSON `404` responses, verified by `server/src/app.test.ts`.
 - **Stage 2:**
-  - Mobile-first and desktop-responsive React shell (`client/src/App.tsx`, `client/src/index.css`) using the NGWU FC black, forest-green, gold, and warm-white visual direction and original unbranded stadium artwork (`client/src/assets/hero-footballer.jpg`), with a non-invented crest placeholder slot (`client/src/components/ui/ClubBrand.tsx`).
-  - Hash-synced client navigation (`client/src/hooks/useNavigation.ts`) across Home, Local Match Setup (`PlayLobbyPage`), Private 1v1 Lobby Preview (`JoinMatchPage`), 14-Player Roster (`RosterPage`), and Match Info (`RulesPage`), verified by `client/src/App.test.tsx` and `client/src/data/roster.test.ts`.
+  - Mobile-first and desktop-responsive React shell (`client/src/App.tsx`, `client/src/index.css`) using NGWU FC's black, forest-green, gold, and warm-white palette, original stadium artwork, and official club crest.
+  - Hash-synced navigation across Home, Local Match Setup Preview, Private 1v1 Lobby Preview, the 14-Player Roster, and Match Info. Route changes update document metadata and focus/announce the main content; unbuilt gameplay and online play are labeled as previews.
+  - PWA manifest with a correctly sized square crest icon and a service worker that caches the app shell and same-origin static assets for offline revisits. No public deployment origin or canonical URL has been selected.
+  - Essential behavior is verified by `client/src/App.test.tsx` and `client/src/data/roster.test.ts`; real-device visual review remains deferred to a consolidated review.
 
 ### Planned / Not Yet Implemented or Tested
 - **Stage 3:** Backend data models, payload validation, modular stores, and HTTP rate limiting.

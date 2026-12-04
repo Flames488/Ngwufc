@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type AppRoute, NAV_ITEMS } from "../../types/navigation";
 import { Badge } from "../ui/Badge";
 import { ClubBrand } from "../ui/ClubBrand";
@@ -11,12 +11,16 @@ export interface HeaderProps {
 
 export function Header({ activeRoute, onNavigate }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!menuOpen) return;
+    drawerRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setMenuOpen(false);
+        menuToggleRef.current?.focus();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -48,15 +52,17 @@ export function Header({ activeRoute, onNavigate }: HeaderProps) {
         </nav>
 
         <div className="ngwu-header-actions">
-          <Badge tone="ready" dot>
-            Game Ready
+          <Badge tone="open">
+            Frontend Preview
           </Badge>
 
           <button
+            ref={menuToggleRef}
             type="button"
             className="ngwu-menu-toggle"
             aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={menuOpen}
+            aria-controls="ngwu-mobile-navigation"
             onClick={() => setMenuOpen((prev) => !prev)}
           >
             {menuOpen ? (
@@ -68,22 +74,26 @@ export function Header({ activeRoute, onNavigate }: HeaderProps) {
         </div>
       </div>
 
-      {menuOpen ? (
-        <nav className="ngwu-mobile-drawer" aria-label="Mobile navigation drawer">
-          {NAV_ITEMS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="ngwu-mobile-drawer-link"
-              aria-current={activeRoute === item.id ? "page" : undefined}
-              onClick={() => handleSelect(item.id)}
-            >
-              <span>{item.label}</span>
-              <ChevronRightIcon width={18} height={18} />
-            </button>
-          ))}
-        </nav>
-      ) : null}
+      <nav
+        ref={drawerRef}
+        id="ngwu-mobile-navigation"
+        className="ngwu-mobile-drawer"
+        aria-label="Mobile navigation drawer"
+        hidden={!menuOpen}
+      >
+        {NAV_ITEMS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className="ngwu-mobile-drawer-link"
+            aria-current={activeRoute === item.id ? "page" : undefined}
+            onClick={() => handleSelect(item.id)}
+          >
+            <span>{item.label}</span>
+            <ChevronRightIcon width={18} height={18} />
+          </button>
+        ))}
+      </nav>
     </header>
   );
 }

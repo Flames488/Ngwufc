@@ -1,0 +1,54 @@
+:root {
+  /* Core Brand Palette */
+  --ngwu-obsidian: #050807;
+  --ngwu-black: #080e0b;
+  --ngwu-surface: #0c1510;
+  --ngwu-surface-elevated: #111d16;
+  --ngwu-forest-deep: #0b2618;
+  --ngwu-forest: #134e2e;
+  --ngwu-forest-accent: #1c6b40;
+  --ngwu-emerald: #22c55e;
+
+  --ngwu-gold-bright: #f4d060;
+  --ngwu-gold: #d4af37;
+  --ngwu-gold-muted: #9e7f21;
+
+  --ngwu-warm-white: #f6f4ec;
+  --ngwu-text-secondary: rgba(246, 244, 236, 0.78);
+  --ngwu-text-tertiary: rgba(246, 244, 236, 0.54);
+
+  /* Borders & Hairlines */
+  --ngwu-border: rgba(246, 244, 236, 0.1);
+  --ngwu-border-strong: rgba(246, 244, 236, 0.18);
+  --ngwu-border-gold: rgba(212, 175, 55, 0.34);
+  --ngwu-border-forest: rgba(34, 197, 94, 0.32);
+
+  /* Spacing System */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Radii (Disciplined, Never Over-Rounded) */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-pill: 999px;
+
+  /* Layout & Typography */
+  --container-max: 1240px;
+  --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto,
+    "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Transitions */
+  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+}

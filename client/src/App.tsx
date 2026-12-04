@@ -2,6 +2,8 @@ import { Footer } from "./components/layout/Footer";
 import { Header } from "./components/layout/Header";
 import { MobileBottomNav } from "./components/layout/MobileBottomNav";
 import { useNavigation } from "./hooks/useNavigation";
+import { type MouseEvent, useEffect, useRef } from "react";
+import { ROUTE_METADATA } from "./types/navigation";
 import { HomePage } from "./pages/HomePage";
 import { JoinMatchPage } from "./pages/JoinMatchPage";
 import { PlayLobbyPage } from "./pages/PlayLobbyPage";
@@ -14,6 +16,30 @@ import { RulesPage } from "./pages/RulesPage";
  */
 export default function App() {
   const { route, navigate } = useNavigation();
+  const previousRoute = useRef(route);
+
+  useEffect(() => {
+    const metadata = ROUTE_METADATA[route];
+    document.title = metadata.title;
+
+    let description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (!description) {
+      description = document.createElement("meta");
+      description.name = "description";
+      document.head.append(description);
+    }
+    description.content = metadata.description;
+
+    if (previousRoute.current !== route) {
+      document.getElementById("main-content")?.focus();
+    }
+    previousRoute.current = route;
+  }, [route]);
+
+  const skipToContent = (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    document.getElementById("main-content")?.focus();
+  };
 
   const renderPage = () => {
     switch (route) {
@@ -33,9 +59,17 @@ export default function App() {
 
   return (
     <div className="ngwu-shell">
+      <a className="ngwu-skip-link" href="#main-content" onClick={skipToContent}>
+        Skip to main content
+      </a>
       <Header activeRoute={route} onNavigate={navigate} />
-      <main className="ngwu-main">{renderPage()}</main>
-      <Footer />
+      <main className="ngwu-main" id="main-content" tabIndex={-1}>
+        <p className="ngwu-sr-only" aria-live="polite" aria-atomic="true">
+          {ROUTE_METADATA[route].title}
+        </p>
+        {renderPage()}
+      </main>
+      <Footer onNavigate={navigate} />
       <MobileBottomNav activeRoute={route} onNavigate={navigate} />
     </div>
   );

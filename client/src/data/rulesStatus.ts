@@ -67,26 +67,26 @@ export interface FeatureHighlight {
 export const HOME_FEATURES: readonly FeatureHighlight[] = [
   {
     id: "fast-paced",
-    title: "Fast-Paced Gameplay",
-    description: "Responsive small-sided football built for quick community matches.",
+    title: "Small-Sided Football",
+    description: "A mobile-first community football game is in development.",
     icon: "bolt",
   },
   {
     id: "multiplayer",
-    title: "Multiplayer Matches",
-    description: "Prove your skill against AI first, then challenge friends 1v1.",
+    title: "Private 1v1 (Planned)",
+    description: "Friend-room online play is planned; the current lobby is a preview.",
     icon: "users",
   },
   {
     id: "fair-competition",
-    title: "Fair & Balanced Competition",
-    description: "Equal base ratings across all 14 squad players with fair rotation.",
+    title: "Official Club Roster",
+    description: "Browse the 14-player squad and its current team allocations.",
     icon: "trophy",
   },
   {
     id: "play-anywhere",
-    title: "Play Anywhere Anytime",
-    description: "Touch-first mobile browser controls plus desktop keyboard support.",
+    title: "Mobile-First Design",
+    description: "Explore a responsive interface; gameplay controls are not available yet.",
     icon: "phone",
   },
 ];
