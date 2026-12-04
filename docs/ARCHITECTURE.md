@@ -27,10 +27,12 @@
   - The pitch uses a neutral 960x540 responsive field shell with Phaser `FIT` scaling and WebGL/Canvas auto-selection.
   - Game instances are destroyed on React unmount and are not mounted in jsdom test environments.
   - The component is visual-only: no players, ball simulation, formation, AI, match clock, scoring, or hardcoded match rules are implemented.
+- **Stage 5:**
+  - Local keyboard and touch controls emit a pure `LocalControlIntent` for movement and momentary action state.
+  - The pitch shell moves only a neutral control marker; no player, ball, physics, or match action is active.
 
 ### Planned / Not Yet Implemented or Tested
-- **Stage 5:** Add local player controls and input plumbing after the pitch shell.
-- **Stages 5–9:** Pitch, controls, physics, AI, and match rules (pure deterministic simulation isolated from rendering and transport).
+- **Stages 6–9:** Physics, player entities, AI, and match rules (pure deterministic simulation isolated from rendering and transport).
 - **Stage 10:** Install and integrate `socket.io` and `socket.io-client` for authoritative private 1v1 online rooms.
 - **Persistence (Deferred):** Supabase is deferred until MVP gameplay and persistence requirements justify it.
 - **Load & concurrency verification:** Supporting 100+ concurrent users is an architectural requirement and target; it has **not** yet been load-tested in Stage 1.

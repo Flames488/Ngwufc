@@ -53,6 +53,8 @@ describe("NGWU FC Stage 2 Frontend & Navigation", () => {
         name: "NGWU FC neutral top-down pitch preview with Team B selected",
       })
     ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Move up" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Shoot" })).toBeTruthy();
   });
 
   it("navigates to Join a Match and validates room code input", () => {

@@ -560,6 +560,73 @@
   text-align: right;
 }
 
+.ngwu-local-controls {
+  margin-top: var(--space-3);
+  display: grid;
+  grid-template-columns: minmax(9rem, 1fr) minmax(9rem, 1fr);
+  gap: var(--space-3);
+}
+
+.ngwu-control-dpad,
+.ngwu-control-actions {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ngwu-control-dpad {
+  grid-template-columns: repeat(3, minmax(2.8rem, 3.4rem));
+  grid-template-areas:
+    ". up ."
+    "left stop right"
+    ". down .";
+  justify-content: start;
+}
+
+.ngwu-control-dpad button:nth-child(1) { grid-area: up; }
+.ngwu-control-dpad button:nth-child(2) { grid-area: left; }
+.ngwu-control-dpad button:nth-child(3) { grid-area: stop; }
+.ngwu-control-dpad button:nth-child(4) { grid-area: right; }
+.ngwu-control-dpad button:nth-child(5) { grid-area: down; }
+
+.ngwu-control-actions {
+  grid-template-columns: repeat(3, minmax(3.2rem, 1fr));
+  align-content: end;
+}
+
+.ngwu-control-dpad button,
+.ngwu-control-actions button {
+  min-height: 2.8rem;
+  border: 1px solid var(--ngwu-border-gold);
+  border-radius: var(--radius-sm);
+  background: rgba(19, 78, 46, 0.5);
+  color: var(--ngwu-warm-white);
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.ngwu-control-dpad button:active,
+.ngwu-control-actions button:active {
+  background: var(--ngwu-gold);
+  color: var(--ngwu-obsidian);
+}
+
+@media (max-width: 520px) {
+  .ngwu-local-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .ngwu-control-dpad {
+    justify-content: center;
+  }
+
+  .ngwu-control-actions {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 /* Forms, Inputs & Room Code */
 .ngwu-form {
   display: grid;

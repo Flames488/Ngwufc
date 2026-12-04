@@ -7,6 +7,8 @@ import { Card } from "../components/ui/Card";
 import { ClubCrest } from "../components/ui/ClubCrest";
 import { ChevronRightIcon, PlayIcon } from "../components/ui/Icons";
 import { PhaserPitch } from "../components/game/PhaserPitch";
+import { LocalControls } from "../components/game/LocalControls";
+import { IDLE_CONTROL_INTENT, type LocalControlIntent } from "../game/input";
 
 export interface PlayLobbyPageProps {
   onNavigate: (route: AppRoute) => void;
@@ -15,6 +17,9 @@ export interface PlayLobbyPageProps {
 export function PlayLobbyPage({ onNavigate }: PlayLobbyPageProps) {
   const [selectedTeam, setSelectedTeam] = useState<TeamSide>("A");
   const [kickoffPreviewOpen, setKickoffPreviewOpen] = useState(false);
+  const [controlIntent, setControlIntent] = useState<LocalControlIntent>(
+    IDLE_CONTROL_INTENT
+  );
 
   const selectedRoster = selectedTeam === "A" ? TEAM_A_ROSTER : TEAM_B_ROSTER;
 
@@ -153,7 +158,14 @@ export function PlayLobbyPage({ onNavigate }: PlayLobbyPageProps) {
                   <strong>Stage 4 Pitch Preview:</strong> Team {selectedTeam} is selected
                   in UI state only. No live match is running.
                 </div>
-                <PhaserPitch teamLabel={`Team ${selectedTeam}`} />
+                <PhaserPitch
+                  teamLabel={`Team ${selectedTeam}`}
+                  controlIntent={controlIntent}
+                />
+                <LocalControls
+                  intent={controlIntent}
+                  onIntentChange={setControlIntent}
+                />
               </>
             ) : null}
           </Card>
