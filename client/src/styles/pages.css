@@ -589,7 +589,7 @@
 .ngwu-control-dpad button:nth-child(5) { grid-area: down; }
 
 .ngwu-control-actions {
-  grid-template-columns: repeat(3, minmax(3.2rem, 1fr));
+  grid-template-columns: repeat(2, minmax(3.2rem, 1fr));
   align-content: end;
 }
 
@@ -613,17 +613,25 @@
   color: var(--ngwu-obsidian);
 }
 
+.ngwu-control-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--ngwu-text-tertiary);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
 @media (max-width: 520px) {
   .ngwu-local-controls {
     grid-template-columns: 1fr;
   }
 
-  .ngwu-control-dpad {
-    justify-content: center;
+  .ngwu-control-actions {
+    grid-template-columns: repeat(2, minmax(3.2rem, 1fr));
   }
 
-  .ngwu-control-actions {
-    grid-template-columns: repeat(3, 1fr);
+  .ngwu-control-dpad {
+    justify-content: center;
   }
 }
 

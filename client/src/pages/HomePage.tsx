@@ -130,10 +130,10 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 <div>
                   <Badge tone="gold">Local Prototype Priority</Badge>
                 </div>
-                <h3 className="ngwu-hub-card-title">Match vs AI Lobby</h3>
+                <h3 className="ngwu-hub-card-title">Local Match Setup</h3>
                 <p className="ngwu-hub-card-copy">
                   Select Team A or Team B, preview the fair 14-player club allocation,
-                  and prepare for the Stage 4 top-down pitch.
+                  and try the Stage 6 player movement preview.
                 </p>
               </div>
               <Button

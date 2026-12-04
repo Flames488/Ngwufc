@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  actionIntentFromKey,
   moveIntentFromKey,
   normalizeMoveIntent,
 } from "./input";
@@ -9,6 +10,11 @@ describe("local control intents", () => {
     expect(moveIntentFromKey("w")).toEqual({ x: 0, y: -1 });
     expect(moveIntentFromKey("ArrowRight")).toEqual({ x: 1, y: 0 });
     expect(moveIntentFromKey("Enter")).toBeNull();
+    expect(actionIntentFromKey(" ")).toBe("pass");
+    expect(actionIntentFromKey("f")).toBe("shoot");
+    expect(actionIntentFromKey("e")).toBe("tackle");
+    expect(actionIntentFromKey("q")).toBe("switch");
+    expect(actionIntentFromKey("Tab")).toBeNull();
   });
 
   it("normalizes diagonals and clamps unsupported values", () => {

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, type PointerEvent } from "react";
 import {
+  actionIntentFromKey,
   IDLE_CONTROL_INTENT,
   moveIntentFromKey,
   normalizeMoveIntent,
@@ -13,87 +14,118 @@ export interface LocalControlsProps {
   onIntentChange: (intent: LocalControlIntent) => void;
 }
 
-function mergeMove(
-  pressedKeys: Set<string>,
-  fallback: LocalMoveIntent
-): LocalMoveIntent {
+function mergeMove(pressedKeys: Set<string>): LocalMoveIntent {
   const horizontal =
     (pressedKeys.has("arrowright") || pressedKeys.has("d") ? 1 : 0) -
     (pressedKeys.has("arrowleft") || pressedKeys.has("a") ? 1 : 0);
   const vertical =
     (pressedKeys.has("arrowdown") || pressedKeys.has("s") ? 1 : 0) -
     (pressedKeys.has("arrowup") || pressedKeys.has("w") ? 1 : 0);
-
-  if (horizontal !== 0 || vertical !== 0) {
-    return normalizeMoveIntent(horizontal, vertical);
-  }
-  return fallback;
+  return normalizeMoveIntent(horizontal, vertical);
 }
 
 export function LocalControls({ intent, onIntentChange }: LocalControlsProps) {
   const pressedKeysRef = useRef(new Set<string>());
+  const activeMoveRef = useRef(intent.move);
   const actionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [activeMove, setActiveMove] = useState<LocalMoveIntent>(intent.move);
+
+  const triggerAction = useCallback(
+    (action: keyof LocalActionIntent) => {
+      onIntentChange({
+        move: activeMoveRef.current,
+        action: {
+          pass: action === "pass",
+          shoot: action === "shoot",
+          tackle: action === "tackle",
+          switch: action === "switch",
+        },
+      });
+      if (actionTimerRef.current) clearTimeout(actionTimerRef.current);
+      actionTimerRef.current = setTimeout(() => {
+        onIntentChange({
+          move: activeMoveRef.current,
+          action: IDLE_CONTROL_INTENT.action,
+        });
+        actionTimerRef.current = null;
+      }, 240);
+    },
+    [onIntentChange]
+  );
 
   useEffect(() => {
+    const emit = () => {
+      activeMoveRef.current = mergeMove(pressedKeysRef.current);
+      onIntentChange({
+        move: activeMoveRef.current,
+        action: intent.action,
+      });
+    };
+
     const handleKeyDown = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
-      if (moveIntentFromKey(key) || key === " " || key === "enter") {
+      const moveKey = moveIntentFromKey(key);
+      if (moveKey) {
         event.preventDefault();
+        pressedKeysRef.current.add(key);
+        emit();
+        return;
       }
-      pressedKeysRef.current.add(key);
-      const move = mergeMove(pressedKeysRef.current, IDLE_CONTROL_INTENT.move);
-      setActiveMove(move);
-      onIntentChange({
-        move,
-        action: key === " " ? { pass: true, shoot: false, switch: false } : intent.action,
-      });
+
+      const action = actionIntentFromKey(key);
+      if (!action) return;
+      event.preventDefault();
+      if (!event.repeat) triggerAction(action);
     };
 
     const handleKeyUp = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
-      pressedKeysRef.current.delete(key);
-      const move = mergeMove(pressedKeysRef.current, IDLE_CONTROL_INTENT.move);
-      setActiveMove(move);
+      if (moveIntentFromKey(key)) {
+        pressedKeysRef.current.delete(key);
+        emit();
+        return;
+      }
+
+      if (!actionIntentFromKey(key) || !actionTimerRef.current) return;
+      clearTimeout(actionTimerRef.current);
+      actionTimerRef.current = null;
       onIntentChange({
-        move,
-        action: key === " " ? IDLE_CONTROL_INTENT.action : intent.action,
+        move: activeMoveRef.current,
+        action: IDLE_CONTROL_INTENT.action,
       });
+    };
+
+    const clearInput = () => {
+      pressedKeysRef.current.clear();
+      activeMoveRef.current = IDLE_CONTROL_INTENT.move;
+      if (actionTimerRef.current) clearTimeout(actionTimerRef.current);
+      actionTimerRef.current = null;
+      onIntentChange(IDLE_CONTROL_INTENT);
     };
 
     window.addEventListener("keydown", handleKeyDown);
     window.addEventListener("keyup", handleKeyUp);
+    window.addEventListener("blur", clearInput);
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
+      window.removeEventListener("blur", clearInput);
       if (actionTimerRef.current) clearTimeout(actionTimerRef.current);
     };
-  }, [intent.action, onIntentChange]);
+  }, [intent.action, onIntentChange, triggerAction]);
 
   const setTouchMove = (move: LocalMoveIntent) => {
     pressedKeysRef.current.clear();
-    setActiveMove(move);
+    activeMoveRef.current = move;
     onIntentChange({ move, action: intent.action });
   };
 
   const releaseTouchMove = () => setTouchMove(IDLE_CONTROL_INTENT.move);
 
-  const triggerAction = (action: keyof LocalActionIntent) => {
-    const nextAction: LocalActionIntent = {
-      pass: action === "pass",
-      shoot: action === "shoot",
-      switch: action === "switch",
-    };
-    onIntentChange({ move: activeMove, action: nextAction });
-    if (actionTimerRef.current) clearTimeout(actionTimerRef.current);
-    actionTimerRef.current = setTimeout(() => {
-      onIntentChange({ move: activeMove, action: IDLE_CONTROL_INTENT.action });
-    }, 240);
-  };
-
   const holdProps = (move: LocalMoveIntent) => ({
     onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
-      event.currentTarget.setPointerCapture(event.pointerId);
+      if (event.currentTarget.setPointerCapture) {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }
       setTouchMove(move);
     },
     onPointerUp: releaseTouchMove,
@@ -101,8 +133,8 @@ export function LocalControls({ intent, onIntentChange }: LocalControlsProps) {
   });
 
   return (
-    <div className="ngwu-local-controls" aria-label="Local pitch controls">
-      <div className="ngwu-control-dpad" aria-label="Movement controls">
+    <div className="ngwu-local-controls" role="group" aria-label="Local pitch controls">
+      <div className="ngwu-control-dpad" role="group" aria-label="Movement controls">
         <button type="button" aria-label="Move up" {...holdProps(normalizeMoveIntent(0, -1))}>
           Up
         </button>
@@ -119,11 +151,16 @@ export function LocalControls({ intent, onIntentChange }: LocalControlsProps) {
           Down
         </button>
       </div>
-      <div className="ngwu-control-actions" aria-label="Action controls">
+      <div className="ngwu-control-actions" role="group" aria-label="Action controls">
         <button type="button" onClick={() => triggerAction("switch")}>Switch</button>
         <button type="button" onClick={() => triggerAction("pass")}>Pass</button>
         <button type="button" onClick={() => triggerAction("shoot")}>Shoot</button>
+        <button type="button" onClick={() => triggerAction("tackle")}>Tackle</button>
       </div>
+      <p className="ngwu-control-hint">
+        Move with WASD or arrow keys, pass with Space/P, shoot with F, tackle with E,
+        and switch with Q.
+      </p>
     </div>
   );
 }

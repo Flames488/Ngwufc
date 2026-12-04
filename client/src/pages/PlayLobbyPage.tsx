@@ -8,6 +8,7 @@ import { ClubCrest } from "../components/ui/ClubCrest";
 import { ChevronRightIcon, PlayIcon } from "../components/ui/Icons";
 import { PhaserPitch } from "../components/game/PhaserPitch";
 import { LocalControls } from "../components/game/LocalControls";
+import { createAnonymousSession } from "../api/sessions";
 import { IDLE_CONTROL_INTENT, type LocalControlIntent } from "../game/input";
 
 export interface PlayLobbyPageProps {
@@ -20,8 +21,36 @@ export function PlayLobbyPage({ onNavigate }: PlayLobbyPageProps) {
   const [controlIntent, setControlIntent] = useState<LocalControlIntent>(
     IDLE_CONTROL_INTENT
   );
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [isStartingSession, setIsStartingSession] = useState(false);
+  const [sessionError, setSessionError] = useState<string | null>(null);
 
   const selectedRoster = selectedTeam === "A" ? TEAM_A_ROSTER : TEAM_B_ROSTER;
+
+  const handleKickoffPreview = async () => {
+    if (kickoffPreviewOpen) {
+      setKickoffPreviewOpen(false);
+      return;
+    }
+
+    if (sessionId) {
+      setKickoffPreviewOpen(true);
+      return;
+    }
+
+    setSessionError(null);
+    setIsStartingSession(true);
+    try {
+      const session = await createAnonymousSession();
+      setSessionId(session.id);
+      setKickoffPreviewOpen(true);
+    } catch (error: unknown) {
+      console.error("Unable to start a local match session:", error);
+      setSessionError("Could not connect to the game server. Check that it is running and try again.");
+    } finally {
+      setIsStartingSession(false);
+    }
+  };
 
   return (
     <section className="ngwu-container ngwu-page" aria-label="Local Match Lobby">
@@ -29,14 +58,14 @@ export function PlayLobbyPage({ onNavigate }: PlayLobbyPageProps) {
         <div className="ngwu-page-hero-top">
           <div className="ngwu-stack">
             <div className="ngwu-badge-row">
-              <Badge tone="gold">Local Match vs AI</Badge>
-              <Badge tone="open">Stage 2 Lobby Preview</Badge>
+              <Badge tone="gold">Local Match Setup</Badge>
+              <Badge tone="open">Stage 6 Player Preview</Badge>
             </div>
             <h1 className="ngwu-page-title">Play Now — Local Match Setup</h1>
             <p className="ngwu-page-lead">
               Preview the planned local-match setup on phones and desktop. Team
-              selection uses the official 14-player club allocation; the pitch and AI
-              match are not available yet.
+              selection uses the official 14-player club allocation. The pitch now
+              supports player movement; the full match and AI remain future milestones.
             </p>
           </div>
           <ClubCrest size="md" decorative />
@@ -135,8 +164,8 @@ export function PlayLobbyPage({ onNavigate }: PlayLobbyPageProps) {
             <div className="ngwu-step-kicker">Step 3</div>
             <h2 className="ngwu-card-title">Kickoff Readiness</h2>
             <p className="ngwu-card-subtitle">
-              The responsive Stage 4 pitch shell is mounted below for visual preview.
-              Match simulation and AI remain deferred to later stages.
+              Move the active player using the keyboard or touch controls below.
+              Ball physics, teammates, AI, and match simulation are later milestones.
             </p>
             <div className="ngwu-action-row">
               <Button
@@ -144,19 +173,29 @@ export function PlayLobbyPage({ onNavigate }: PlayLobbyPageProps) {
                 size="lg"
                 fullWidth
                 leftIcon={<PlayIcon width={18} height={18} />}
-                onClick={() => setKickoffPreviewOpen((prev) => !prev)}
+                onClick={() => void handleKickoffPreview()}
+                disabled={isStartingSession}
               >
-                {kickoffPreviewOpen
-                  ? "Hide Kickoff Status"
-                  : `Preview Team ${selectedTeam} Setup`}
+                {isStartingSession
+                  ? "Connecting..."
+                  : kickoffPreviewOpen
+                    ? "Hide Kickoff Status"
+                    : `Preview Team ${selectedTeam} Setup`}
               </Button>
             </div>
+
+            {sessionError ? (
+              <p className="ngwu-form-error" role="alert">
+                {sessionError}
+              </p>
+            ) : null}
 
             {kickoffPreviewOpen ? (
               <>
                 <div className="ngwu-status-banner" role="status">
-                  <strong>Stage 4 Pitch Preview:</strong> Team {selectedTeam} is selected
-                  in UI state only. No live match is running.
+                  <strong>Player Control Preview:</strong> Team {selectedTeam} is selected.
+                  Server session {sessionId?.slice(0, 8)} is ready.
+                  Movement is active; ball and match simulation are not.
                 </div>
                 <PhaserPitch
                   teamLabel={`Team ${selectedTeam}`}

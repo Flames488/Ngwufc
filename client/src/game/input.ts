@@ -6,6 +6,7 @@ export interface LocalMoveIntent {
 export interface LocalActionIntent {
   readonly pass: boolean;
   readonly shoot: boolean;
+  readonly tackle: boolean;
   readonly switch: boolean;
 }
 
@@ -16,16 +17,16 @@ export interface LocalControlIntent {
 
 export const IDLE_CONTROL_INTENT: LocalControlIntent = {
   move: { x: 0, y: 0 },
-  action: { pass: false, shoot: false, switch: false },
+  action: { pass: false, shoot: false, tackle: false, switch: false },
 };
 
 export function normalizeMoveIntent(
   horizontal: number,
   vertical: number
 ): LocalMoveIntent {
-  const x = horizontal === 0 ? 0 : horizontal > 0 ? 1 : -1;
-  const y = vertical === 0 ? 0 : vertical > 0 ? 1 : -1;
-  return { x, y } as LocalMoveIntent;
+  const normalizeAxis = (value: number): -1 | 0 | 1 =>
+    value === 0 ? 0 : value > 0 ? 1 : -1;
+  return { x: normalizeAxis(horizontal), y: normalizeAxis(vertical) };
 }
 
 export function moveIntentFromKey(key: string): LocalMoveIntent | null {
@@ -42,6 +43,22 @@ export function moveIntentFromKey(key: string): LocalMoveIntent | null {
     case "arrowdown":
     case "s":
       return normalizeMoveIntent(0, 1);
+    default:
+      return null;
+  }
+}
+
+export function actionIntentFromKey(key: string): keyof LocalActionIntent | null {
+  switch (key.toLowerCase()) {
+    case " ":
+    case "p":
+      return "pass";
+    case "f":
+      return "shoot";
+    case "e":
+      return "tackle";
+    case "q":
+      return "switch";
     default:
       return null;
   }

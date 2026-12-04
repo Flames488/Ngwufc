@@ -86,7 +86,7 @@ export const HOME_FEATURES: readonly FeatureHighlight[] = [
   {
     id: "play-anywhere",
     title: "Mobile-First Design",
-    description: "Explore a responsive interface; gameplay controls are not available yet.",
+    description: "Move a player with touch controls; full match actions are planned for later stages.",
     icon: "phone",
   },
 ];

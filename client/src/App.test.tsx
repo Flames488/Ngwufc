@@ -10,6 +10,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("NGWU FC Stage 2 Frontend & Navigation", () => {
@@ -32,7 +33,7 @@ describe("NGWU FC Stage 2 Frontend & Navigation", () => {
     expect(screen.getByText("Mobile-First Design")).toBeTruthy();
   });
 
-  it("navigates to Local Match Setup via hero Play Now and switches Team A / Team B", () => {
+  it("navigates to Local Match Setup, creates a backend session, and opens the player preview", async () => {
     render(<App />);
 
     const hero = screen.getByRole("region", { name: "NGWU FC Hero" });
@@ -47,14 +48,25 @@ describe("NGWU FC Stage 2 Frontend & Navigation", () => {
     expect(screen.getByText(/Ebube/)).toBeTruthy();
     expect(screen.getByText(/Undecided \(4-a-side working assumption/i)).toBeTruthy();
 
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        session: { id: "session-123456", createdAt: 1234 },
+      }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
     fireEvent.click(screen.getByRole("button", { name: "Preview Team B Setup" }));
-    expect(
-      screen.getByRole("img", {
-        name: "NGWU FC neutral top-down pitch preview with Team B selected",
-      })
-    ).toBeTruthy();
+    expect(await screen.findByRole("img", {
+      name: "NGWU FC top-down player control preview for Team B",
+    })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Move up" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Shoot" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pass" })).toBeTruthy();
+    expect(screen.getByText(/Server session session-/)).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:3001/api/v1/sessions",
+      expect.objectContaining({ method: "POST" })
+    );
   });
 
   it("navigates to Join a Match and validates room code input", () => {
