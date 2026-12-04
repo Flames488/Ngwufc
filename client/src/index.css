@@ -1,6 +1,7 @@
 @import "./styles/tokens.css";
 @import "./styles/components.css";
 @import "./styles/pages.css";
+@import "./styles/experience.css";
 
 *,
 *::before,

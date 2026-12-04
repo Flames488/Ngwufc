@@ -3,6 +3,7 @@ import { CLUB_ROSTER, TEAM_A_ROSTER, TEAM_B_ROSTER, type TeamSide } from "../dat
 import { Badge } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
 import { ClubCrest } from "../components/ui/ClubCrest";
+import { PlayerPortrait } from "../components/ui/PlayerPortrait";
 
 type TeamFilter = "ALL" | TeamSide;
 
@@ -120,9 +121,17 @@ export function RosterPage() {
       ) : (
         <div className="ngwu-roster-grid">
           {filteredPlayers.map((player) => (
-            <div key={player.number} className="ngwu-player-card">
-              <div className={`ngwu-player-number ngwu-player-number--${player.team}`}>
-                #{player.number}
+            <article key={player.number} className="ngwu-player-card">
+              <div className="ngwu-player-card-portrait">
+                <PlayerPortrait
+                  player={player}
+                  className="ngwu-player-portrait-image"
+                />
+                <div
+                  className={`ngwu-player-number ngwu-player-number--${player.team}`}
+                >
+                  #{player.number}
+                </div>
               </div>
               <div className="ngwu-player-meta">
                 <div className="ngwu-player-name-row">
@@ -134,7 +143,7 @@ export function RosterPage() {
                 <div className="ngwu-player-sub">{player.baseRatingLabel}</div>
                 <div className="ngwu-player-sub">{player.permanentRole}</div>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       )}

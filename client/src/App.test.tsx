@@ -18,7 +18,7 @@ describe("NGWU FC Stage 2 Frontend & Navigation", () => {
     render(<App />);
 
     expect(screen.getByRole("img", { name: "NGWU FC official club crest" })).toBeTruthy();
-    expect(screen.getByText("Mobile-First Football Prototype")).toBeTruthy();
+    expect(screen.getByText("Akwuke · Enugu · Matchday")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: /NGWU FC/i })).toBeTruthy();
     expect(screen.getByText("Real Football. Pure Skill. Endless Action.")).toBeTruthy();
     expect(screen.getByText("Frontend Preview")).toBeTruthy();

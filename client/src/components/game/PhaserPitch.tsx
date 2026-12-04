@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Game, GameObjects } from "phaser";
+import type { TeamSide } from "../../data/roster";
 import type { LocalControlIntent } from "../../game/input";
+import { createPlayerSpriteDataUri } from "../../game/playerArt";
 import {
   getPlayerAnimationState,
   stepPlayerEntity,
@@ -10,9 +12,16 @@ import {
 export interface PhaserPitchProps {
   teamLabel: string;
   controlIntent: LocalControlIntent;
+  playerNumber: number;
+  playerTeam: TeamSide;
 }
 
-export function PhaserPitch({ teamLabel, controlIntent }: PhaserPitchProps) {
+export function PhaserPitch({
+  teamLabel,
+  controlIntent,
+  playerNumber,
+  playerTeam,
+}: PhaserPitchProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<Game | null>(null);
   const controlIntentRef = useRef(controlIntent);
@@ -41,18 +50,24 @@ export function PhaserPitch({ teamLabel, controlIntent }: PhaserPitchProps) {
         const Phaser = module.default;
 
         class PitchScene extends Phaser.Scene {
-          private playerVisual?: GameObjects.Container;
-          private playerBody?: GameObjects.Ellipse;
-          private leftFoot?: GameObjects.Rectangle;
-          private rightFoot?: GameObjects.Rectangle;
+          private playerVisual?: GameObjects.Sprite;
           private playerEntity: PlayerEntityState = {
             x: 480,
             y: 270,
-            radius: 18,
+            radius: 34,
           };
 
           constructor() {
             super({ key: "NgwuFcPitch" });
+          }
+
+          preload(): void {
+            for (let frame = 0; frame < 4; frame += 1) {
+              this.load.image(
+                `ngwu-player-${frame}`,
+                createPlayerSpriteDataUri(playerNumber, playerTeam, frame, "sprite")
+              );
+            }
           }
 
           create(): void {
@@ -78,27 +93,18 @@ export function PhaserPitch({ teamLabel, controlIntent }: PhaserPitchProps) {
               .circle(width / 2, height / 2, 4, 0xdff1d7, 1)
               .setDepth(2);
 
-            const shadow = this.add.ellipse(0, 11, 24, 11, 0x07130b, 0.42);
-            this.leftFoot = this.add
-              .rectangle(-5, 12, 6, 12, 0xf6f4ec, 1)
-              .setOrigin(0.5, 0.15);
-            this.rightFoot = this.add
-              .rectangle(5, 12, 6, 12, 0xf6f4ec, 1)
-              .setOrigin(0.5, 0.15);
-            const shorts = this.add.rectangle(0, 6, 15, 11, 0x102f1d, 1);
-            this.playerBody = this.add
-              .ellipse(0, -3, 20, 23, 0x17613a, 1)
-              .setStrokeStyle(2, 0xf8da72, 1);
-            const head = this.add.circle(0, -19, 7, 0xd6a675, 1);
-            this.playerVisual = this.add.container(width / 2, height / 2, [
-              shadow,
-              this.leftFoot,
-              this.rightFoot,
-              shorts,
-              this.playerBody,
-              head,
-            ]);
-            this.playerVisual.setDepth(4);
+            this.anims.create({
+              key: "ngwu-player-run",
+              frames: [0, 1, 2, 3].map((frame) => ({
+                key: `ngwu-player-${frame}`,
+              })),
+              frameRate: 9,
+              repeat: -1,
+            });
+            this.playerVisual = this.add
+              .sprite(width / 2, height / 2, "ngwu-player-0")
+              .setDisplaySize(60, 76)
+              .setDepth(4);
 
             this.add
               .text(width / 2, 10, "NGWU FC — PLAYER CONTROL PREVIEW", {
@@ -120,9 +126,7 @@ export function PhaserPitch({ teamLabel, controlIntent }: PhaserPitchProps) {
           }
 
           update(time: number, delta: number): void {
-            if (!this.playerVisual || !this.playerBody || !this.leftFoot || !this.rightFoot) {
-              return;
-            }
+            if (!this.playerVisual) return;
 
             const move = controlIntentRef.current.move;
             const animationState = getPlayerAnimationState(move);
@@ -139,13 +143,19 @@ export function PhaserPitch({ teamLabel, controlIntent }: PhaserPitchProps) {
                   maxY: this.scale.height - 28,
                 }
               );
-              this.playerVisual.setPosition(this.playerEntity.x, this.playerEntity.y);
+              this.playerVisual.setRotation(Math.atan2(move.y, move.x) + Math.PI / 2);
+              if (!this.playerVisual.anims.isPlaying) {
+                this.playerVisual.play("ngwu-player-run");
+              }
+            } else if (this.playerVisual.anims.isPlaying) {
+              this.playerVisual.anims.stop();
+              this.playerVisual.setTexture("ngwu-player-0");
             }
 
-            const stride = moving ? Math.sin(time * 0.02) : 0;
-            this.playerBody.setY(moving ? -3 - Math.abs(stride) * 2 : -3 + Math.sin(time * 0.003));
-            this.leftFoot.setPosition(-5 - stride * 3, 12 + Math.max(0, stride) * 3);
-            this.rightFoot.setPosition(5 + stride * 3, 12 + Math.max(0, -stride) * 3);
+            this.playerVisual.setPosition(
+              this.playerEntity.x,
+              this.playerEntity.y + (moving ? 0 : Math.sin(time * 0.003) * 0.8)
+            );
           }
         }
 
@@ -181,7 +191,7 @@ export function PhaserPitch({ teamLabel, controlIntent }: PhaserPitchProps) {
       gameRef.current?.destroy(true);
       gameRef.current = null;
     };
-  }, []);
+  }, [playerNumber, playerTeam]);
 
   return (
     <div className="ngwu-pitch-preview">

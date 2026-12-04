@@ -57,7 +57,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   <span />
                   <span />
                 </span>
-                <span className="ngwu-eyebrow-pill">Mobile-First Football Prototype</span>
+                <span className="ngwu-eyebrow-pill">Akwuke · Enugu · Matchday</span>
               </div>
             </div>
 

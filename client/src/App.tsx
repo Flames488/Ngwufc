@@ -32,7 +32,7 @@ export default function App() {
     description.content = metadata.description;
 
     if (previousRoute.current !== route) {
-      document.getElementById("main-content")?.focus();
+      document.getElementById("main-content")?.focus({ preventScroll: true });
     }
     previousRoute.current = route;
   }, [route]);

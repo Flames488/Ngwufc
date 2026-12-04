@@ -5,6 +5,7 @@ import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { ClubCrest } from "../components/ui/ClubCrest";
+import { PlayerPortrait } from "../components/ui/PlayerPortrait";
 import { ChevronRightIcon, PlayIcon } from "../components/ui/Icons";
 import { PhaserPitch } from "../components/game/PhaserPitch";
 import { LocalControls } from "../components/game/LocalControls";
@@ -116,6 +117,11 @@ export function PlayLobbyPage({ onNavigate }: PlayLobbyPageProps) {
             {selectedRoster.map((player) => (
               <div key={player.number} className="ngwu-squad-row">
                 <div className="ngwu-squad-row-left">
+                  <PlayerPortrait
+                    player={player}
+                    className="ngwu-squad-portrait"
+                    decorative
+                  />
                   <span className="ngwu-squad-num">#{player.number}</span>
                   <span className="ngwu-squad-name">{player.name}</span>
                 </div>
@@ -200,6 +206,8 @@ export function PlayLobbyPage({ onNavigate }: PlayLobbyPageProps) {
                 <PhaserPitch
                   teamLabel={`Team ${selectedTeam}`}
                   controlIntent={controlIntent}
+                  playerNumber={selectedRoster[0].number}
+                  playerTeam={selectedTeam}
                 />
                 <LocalControls
                   intent={controlIntent}
