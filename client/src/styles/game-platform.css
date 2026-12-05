@@ -625,3 +625,414 @@
     transform: translateX(55%);
   }
 }
+
+
+/* Dedicated game dashboard refresh — isolated from the public homepage. */
+.ngwu-game-dashboard {
+  gap: clamp(1.15rem, 2vw, 1.65rem);
+}
+
+.ngwu-dashboard-welcome {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.15rem 0.1rem 0;
+}
+
+.ngwu-dashboard-welcome h1 {
+  margin: 0.35rem 0 0;
+  color: #fffdf5;
+  font-size: clamp(1.45rem, 2.8vw, 2.15rem);
+  font-weight: 850;
+  letter-spacing: -0.045em;
+}
+
+.ngwu-dashboard-welcome p {
+  margin: 0.35rem 0 0;
+  color: var(--ngwu-text-secondary);
+  font-size: 0.88rem;
+}
+
+.ngwu-dashboard-hero {
+  min-height: clamp(21rem, 34vw, 28rem);
+  border-color: rgba(220, 184, 82, 0.34);
+  background:
+    radial-gradient(ellipse at 76% 52%, rgba(48, 126, 65, 0.34), transparent 42%),
+    linear-gradient(115deg, #07110b 0%, #0c1b11 56%, #102c1a 100%);
+}
+
+.ngwu-dashboard-hero-art {
+  position: absolute;
+  z-index: -2;
+  inset: 0 0 0 auto;
+  display: flex;
+  width: min(57%, 46rem);
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.ngwu-dashboard-player {
+  position: relative;
+  inset: auto;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: saturate(1.02) contrast(1.04) drop-shadow(0 14px 28px rgba(0, 0, 0, 0.32));
+}
+
+.ngwu-dashboard-hero-scrim {
+  background:
+    linear-gradient(90deg, #07110b 0%, rgba(7, 17, 11, 0.98) 35%, rgba(7, 17, 11, 0.7) 57%, rgba(7, 17, 11, 0.05) 100%),
+    linear-gradient(0deg, rgba(5, 8, 7, 0.78), transparent 46%);
+}
+
+.ngwu-dashboard-hero-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 47rem;
+  gap: 0.9rem;
+  padding: clamp(1.5rem, 4vw, 3.25rem);
+}
+
+.ngwu-dashboard-hero-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: #d9c27c;
+  font-size: 0.67rem;
+  font-weight: 850;
+  letter-spacing: 0.18em;
+}
+
+.ngwu-dashboard-live-dot {
+  width: 0.48rem;
+  height: 0.48rem;
+  border-radius: 50%;
+  background: #8ee59b;
+  box-shadow: 0 0 0 4px rgba(91, 201, 111, 0.13), 0 0 14px rgba(91, 201, 111, 0.6);
+}
+
+.ngwu-dashboard-hero-copy h2 {
+  max-width: 12ch;
+  margin: 0;
+  color: #fffdf5;
+  font-size: clamp(2.55rem, 5.4vw, 5rem);
+  font-weight: 950;
+  letter-spacing: -0.065em;
+  line-height: 0.91;
+}
+
+.ngwu-dashboard-hero-copy h2 span {
+  color: var(--ngwu-gold-bright);
+}
+
+.ngwu-dashboard-hero-copy p {
+  max-width: 32rem;
+}
+
+.ngwu-dashboard-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 0.25rem;
+}
+
+.ngwu-dashboard-hero-actions > span {
+  color: rgba(246, 244, 236, 0.67);
+  font-size: 0.76rem;
+}
+
+.ngwu-dashboard-hero-footnote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.1rem;
+  margin-top: 0.6rem;
+  color: rgba(246, 244, 236, 0.58);
+  font-size: 0.61rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+}
+
+.ngwu-dashboard-hero-footnote span + span::before {
+  content: "•";
+  margin-right: 1.1rem;
+  color: var(--ngwu-gold);
+}
+
+.ngwu-dashboard-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid rgba(232, 236, 222, 0.11);
+  border-radius: 0.9rem;
+  background: linear-gradient(110deg, rgba(17, 29, 21, 0.94), rgba(9, 16, 11, 0.96));
+}
+
+.ngwu-dashboard-stat {
+  display: flex;
+  min-width: 0;
+  min-height: 4.65rem;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.8rem 1rem;
+}
+
+.ngwu-dashboard-stat + .ngwu-dashboard-stat {
+  border-left: 1px solid rgba(232, 236, 222, 0.1);
+}
+
+.ngwu-dashboard-stat-icon {
+  display: grid;
+  width: 2.2rem;
+  height: 2.2rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 0.7rem;
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+
+.ngwu-dashboard-stat-icon svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.ngwu-dashboard-stat-icon--gold { color: #e5c45e; background: rgba(229, 196, 94, 0.09); }
+.ngwu-dashboard-stat-icon--blue { color: #79b8e8; background: rgba(87, 158, 219, 0.09); }
+.ngwu-dashboard-stat-icon--green { color: #8ed6a0; background: rgba(75, 172, 101, 0.1); }
+.ngwu-dashboard-stat-icon--guest { color: #d5d0bc; background: rgba(246, 244, 236, 0.06); }
+
+.ngwu-dashboard-stat > span:nth-child(2) {
+  display: grid;
+  min-width: 0;
+  gap: 0.16rem;
+}
+
+.ngwu-dashboard-stat small {
+  color: rgba(246, 244, 236, 0.55);
+  font-size: 0.59rem;
+  font-weight: 850;
+  letter-spacing: 0.13em;
+}
+
+.ngwu-dashboard-stat strong {
+  overflow: hidden;
+  color: #fffdf5;
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+}
+
+.ngwu-dashboard-stat em {
+  margin-left: auto;
+  color: rgba(246, 244, 236, 0.43);
+  font-size: 0.63rem;
+  font-style: normal;
+  text-align: right;
+}
+
+.ngwu-dashboard-mode-grid {
+  gap: 0.9rem;
+}
+
+.ngwu-dashboard-mode {
+  min-height: 19rem;
+  padding: 1rem;
+  border-color: rgba(232, 236, 222, 0.11);
+  background: linear-gradient(155deg, rgba(18, 29, 21, 0.98), rgba(8, 15, 10, 0.98));
+}
+
+.ngwu-dashboard-mode--available {
+  border-color: rgba(93, 181, 113, 0.43);
+  background:
+    radial-gradient(ellipse at 50% 28%, rgba(48, 130, 71, 0.19), transparent 57%),
+    linear-gradient(155deg, rgba(18, 37, 24, 0.98), rgba(8, 15, 10, 0.98));
+}
+
+.ngwu-dashboard-mode-art {
+  display: flex;
+  min-height: 5rem;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid rgba(232, 236, 222, 0.08);
+  border-radius: 0.7rem;
+  background:
+    radial-gradient(ellipse at 50% 110%, rgba(36, 123, 66, 0.32), transparent 63%),
+    linear-gradient(135deg, #0b1d12, #101a13);
+  color: rgba(244, 208, 96, 0.82);
+}
+
+.ngwu-dashboard-mode-art--training svg {
+  width: 2rem;
+  height: 2rem;
+  filter: drop-shadow(0 0 12px rgba(130, 222, 145, 0.3));
+}
+
+.ngwu-dashboard-mode-art--training span {
+  margin-left: 0.65rem;
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.17em;
+}
+
+.ngwu-dashboard-mode-art--2 {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(201, 165, 72, 0.2), transparent 34%),
+    linear-gradient(135deg, #172316, #0b130d);
+}
+
+.ngwu-dashboard-mode-art--3 {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(55, 126, 91, 0.25), transparent 38%),
+    linear-gradient(135deg, #10251b, #0b130d);
+}
+
+.ngwu-dashboard-mode-art--4 {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(91, 129, 173, 0.18), transparent 38%),
+    linear-gradient(135deg, #111d20, #0b130d);
+}
+
+.ngwu-dashboard-mode-art:not(.ngwu-dashboard-mode-art--training) span {
+  color: rgba(246, 244, 236, 0.16);
+  font-family: var(--font-mono);
+  font-size: 2.6rem;
+  font-weight: 900;
+}
+
+.ngwu-dashboard-mode h3 {
+  font-size: 1.02rem;
+}
+
+.ngwu-dashboard-mode p {
+  font-size: 0.77rem;
+}
+
+.ngwu-dashboard-disabled-action {
+  min-height: 2.65rem;
+}
+
+@media (max-width: 1100px) {
+  .ngwu-dashboard-stat {
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    padding: 0.75rem;
+  }
+
+  .ngwu-dashboard-stat em {
+    width: 100%;
+    margin-left: 2.65rem;
+    text-align: left;
+  }
+}
+
+@media (max-width: 700px) {
+  .ngwu-dashboard-welcome {
+    align-items: flex-start;
+  }
+
+  .ngwu-dashboard-welcome > .ngwu-badge {
+    flex: 0 0 auto;
+  }
+
+  .ngwu-dashboard-hero {
+    min-height: 29rem;
+    align-items: flex-end;
+  }
+
+  .ngwu-dashboard-hero-art {
+    width: 100%;
+    height: 78%;
+    align-items: flex-start;
+    justify-content: flex-end;
+  }
+
+  .ngwu-dashboard-player {
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    object-position: right top;
+  }
+
+  .ngwu-dashboard-hero-scrim {
+    background:
+      linear-gradient(90deg, rgba(7, 17, 11, 0.45), rgba(7, 17, 11, 0.08)),
+      linear-gradient(0deg, #07110b 4%, rgba(7, 17, 11, 0.94) 43%, rgba(7, 17, 11, 0.1) 100%);
+  }
+
+  .ngwu-dashboard-hero-copy {
+    gap: 0.78rem;
+    padding: 1.2rem;
+  }
+
+  .ngwu-dashboard-hero-copy h2 {
+    font-size: clamp(2.45rem, 11vw, 3.6rem);
+  }
+
+  .ngwu-dashboard-hero-actions {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .ngwu-dashboard-hero-actions .ngwu-btn {
+    width: 100%;
+  }
+
+  .ngwu-dashboard-hero-footnote {
+    gap: 0.4rem 0.65rem;
+    font-size: 0.54rem;
+  }
+
+  .ngwu-dashboard-hero-footnote span + span::before {
+    margin-right: 0.65rem;
+  }
+
+  .ngwu-dashboard-stat-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ngwu-dashboard-stat:nth-child(3) {
+    border-left: 0;
+    border-top: 1px solid rgba(232, 236, 222, 0.1);
+  }
+
+  .ngwu-dashboard-stat:nth-child(4) {
+    border-top: 1px solid rgba(232, 236, 222, 0.1);
+  }
+
+  .ngwu-dashboard-stat {
+    min-height: 4.1rem;
+    flex-wrap: nowrap;
+  }
+
+  .ngwu-dashboard-stat em {
+    display: none;
+  }
+
+  .ngwu-dashboard-mode {
+    min-height: 17rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .ngwu-dashboard-welcome {
+    flex-direction: column;
+  }
+
+  .ngwu-dashboard-stat {
+    gap: 0.5rem;
+    padding: 0.65rem;
+  }
+
+  .ngwu-dashboard-stat-icon {
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+}

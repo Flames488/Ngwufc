@@ -44,10 +44,10 @@ describe("NGWU FC guest-first public and game navigation", () => {
     fireEvent.click(within(hero).getByRole("button", { name: /^Play Now$/i }));
 
     expect(screen.getByRole("status").textContent).toMatch(/Loading your game/i);
-    expect(await screen.findByRole("heading", { level: 1, name: /ONE TEAM\. ONE DREAM\./i })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Welcome to NGWU FC" })).toBeTruthy();
     expect(screen.getByText("Guest play is active")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Start Training as Guest" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play as Guest" }));
     expect(
       screen.getByRole("heading", { level: 1, name: /Play Now — Local Match Setup/i })
     ).toBeTruthy();
@@ -83,8 +83,9 @@ describe("NGWU FC guest-first public and game navigation", () => {
 
     const hero = screen.getByRole("region", { name: "NGWU FC Hero" });
     fireEvent.click(within(hero).getByRole("button", { name: /^Play Now$/i }));
-    expect(await screen.findByRole("heading", { level: 1, name: /ONE TEAM\. ONE DREAM\./i })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /View room setup preview/i }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Welcome to NGWU FC" })).toBeTruthy();
+    window.location.hash = "#/join";
+    fireEvent(window, new HashChangeEvent("hashchange"));
 
     expect(
       screen.getByRole("heading", { level: 1, name: /Join a Private 1v1 Match/i })
@@ -108,7 +109,7 @@ describe("NGWU FC guest-first public and game navigation", () => {
         name: /^Play Now$/i,
       })
     );
-    expect(await screen.findByRole("heading", { level: 1, name: /ONE TEAM\. ONE DREAM\./i })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Welcome to NGWU FC" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Squad Roster" }));
 
     expect(
@@ -138,7 +139,7 @@ describe("NGWU FC guest-first public and game navigation", () => {
         name: /^Play Now$/i,
       })
     );
-    expect(await screen.findByRole("heading", { level: 1, name: /ONE TEAM\. ONE DREAM\./i })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Welcome to NGWU FC" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Match Settings" }));
 
     expect(
@@ -167,7 +168,7 @@ describe("NGWU FC guest-first public and game navigation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open navigation menu" }));
     const drawer = screen.getByRole("navigation", { name: "Mobile navigation drawer" });
     fireEvent.click(within(drawer).getByRole("button", { name: "Play Now" }));
-    expect(await screen.findByRole("heading", { level: 1, name: /ONE TEAM\. ONE DREAM\./i })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Welcome to NGWU FC" })).toBeTruthy();
 
     const bottomNav = screen.getByRole("navigation", { name: "Mobile quick navigation" });
     fireEvent.click(within(bottomNav).getByRole("button", { name: "Squad" }));
@@ -182,7 +183,7 @@ describe("NGWU FC guest-first public and game navigation", () => {
 
     fireEvent.click(within(bottomNav).getByRole("button", { name: "Home" }));
     expect(
-      screen.getByRole("heading", { level: 1, name: /ONE TEAM\. ONE DREAM\./i })
+      screen.getByRole("heading", { level: 1, name: "Welcome to NGWU FC" })
     ).toBeTruthy();
   });
 
@@ -197,8 +198,9 @@ describe("NGWU FC guest-first public and game navigation", () => {
       render(<App />);
       const hero = screen.getByRole("region", { name: "NGWU FC Hero" });
       fireEvent.click(within(hero).getByRole("button", { name: /^Play Now$/i }));
-      expect(await screen.findByRole("heading", { level: 1, name: /ONE TEAM\. ONE DREAM\./i })).toBeTruthy();
-      fireEvent.click(screen.getByRole("button", { name: /View room setup preview/i }));
+      expect(await screen.findByRole("heading", { level: 1, name: "Welcome to NGWU FC" })).toBeTruthy();
+      window.location.hash = "#/join";
+      fireEvent(window, new HashChangeEvent("hashchange"));
 
       fireEvent.click(screen.getByRole("button", { name: /^Copy$/i }));
       expect(screen.queryByRole("button", { name: /^Copied$/i })).toBeNull();

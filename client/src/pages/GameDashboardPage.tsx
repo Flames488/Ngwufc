@@ -1,9 +1,14 @@
-import heroFootballerUrl from "../assets/hero-footballer.jpg";
 import type { AppRoute } from "../types/navigation";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
-import { ChevronRightIcon, PlayIcon } from "../components/ui/Icons";
+import {
+  ChevronRightIcon,
+  PlayIcon,
+  TrophyIcon,
+  UsersIcon,
+  BoltIcon,
+} from "../components/ui/Icons";
 
 interface GameDashboardPageProps {
   onNavigate: (route: AppRoute) => void;
@@ -12,51 +17,103 @@ interface GameDashboardPageProps {
 const GAME_MODES = [
   {
     name: "Quick Match",
-    description: "A complete match will be available after ball physics and match rules are implemented.",
+    description:
+      "Jump into a full match experience once the match rules, scoring, and complete match flow are ready.",
     status: "In development",
-    previewAction: false,
+    number: "02",
   },
   {
     name: "Cup Journey",
-    description: "Compete through an original NGWU FC tournament when match play is ready.",
+    description:
+      "Build your run through an original NGWU FC tournament. Tournament progression is coming later.",
     status: "Coming soon",
-    previewAction: false,
+    number: "03",
   },
   {
     name: "Friend Match",
-    description: "Private online rooms are not connected yet.",
+    description:
+      "Invite friends into private online rooms when account and multiplayer services are connected.",
     status: "Coming later",
-    previewAction: true,
+    number: "04",
   },
 ] as const;
 
 export function GameDashboardPage({ onNavigate }: GameDashboardPageProps) {
   return (
     <section className="ngwu-game-dashboard" aria-label="NGWU FC game dashboard">
+      <div className="ngwu-dashboard-welcome">
+        <div>
+          <span className="ngwu-dashboard-kicker">YOUR CLUB. YOUR GAME.</span>
+          <h1>Welcome to NGWU FC</h1>
+          <p>Your football journey starts here. Pick a mode and get on the pitch.</p>
+        </div>
+        <Badge tone="forest" dot>Guest session</Badge>
+      </div>
+
       <section className="ngwu-dashboard-hero" aria-labelledby="ngwu-dashboard-title">
-        <img
-          className="ngwu-dashboard-player"
-          src={heroFootballerUrl}
-          alt=""
-          aria-hidden="true"
-        />
+        <div className="ngwu-dashboard-hero-art" aria-hidden="true">
+          <img
+            className="ngwu-dashboard-player"
+            src="/player_face.jpeg"
+            alt=""
+            fetchPriority="high"
+          />
+        </div>
         <div className="ngwu-dashboard-hero-scrim" />
         <div className="ngwu-dashboard-hero-copy">
-          <Badge tone="forest">GUEST PLAY · NO ACCOUNT REQUIRED</Badge>
-          <h1 id="ngwu-dashboard-title">ONE TEAM. ONE DREAM.</h1>
+          <div className="ngwu-dashboard-hero-eyebrow">
+            <span className="ngwu-dashboard-live-dot" />
+            THE ULTIMATE FOOTBALL GAME
+          </div>
+          <h2 id="ngwu-dashboard-title">
+            ONE TEAM.
+            <br />
+            <span>ONE DREAM.</span>
+          </h2>
           <p>
-            Enter the NGWU FC game. Start with the player-control training preview;
-            full matches and online modes are still in development.
+            Take your place on the pitch. Train, master the controls, and get ready
+            for the next chapter of NGWU FC.
           </p>
-          <Button
-            variant="primary"
-            size="lg"
-            leftIcon={<PlayIcon width={18} height={18} />}
-            rightIcon={<ChevronRightIcon width={18} height={18} />}
-            onClick={() => onNavigate("play")}
-          >
-            Start Training as Guest
-          </Button>
+          <div className="ngwu-dashboard-hero-actions">
+            <Button
+              variant="primary"
+              size="lg"
+              leftIcon={<PlayIcon width={18} height={18} />}
+              rightIcon={<ChevronRightIcon width={18} height={18} />}
+              onClick={() => onNavigate("play")}
+            >
+              Play as Guest
+            </Button>
+            <span>No account required</span>
+          </div>
+          <div className="ngwu-dashboard-hero-footnote">
+            <span>STAGE 7</span>
+            <span>LOCAL GAMEPLAY PREVIEW</span>
+            <span>KEYBOARD + TOUCH</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="ngwu-dashboard-stat-strip" aria-label="Player account status">
+        <div className="ngwu-dashboard-stat">
+          <span className="ngwu-dashboard-stat-icon ngwu-dashboard-stat-icon--gold">◈</span>
+          <span><small>COINS</small><strong>—</strong></span>
+          <em>Not active</em>
+        </div>
+        <div className="ngwu-dashboard-stat">
+          <span className="ngwu-dashboard-stat-icon ngwu-dashboard-stat-icon--blue">◆</span>
+          <span><small>GEMS</small><strong>—</strong></span>
+          <em>Not active</em>
+        </div>
+        <div className="ngwu-dashboard-stat">
+          <span className="ngwu-dashboard-stat-icon ngwu-dashboard-stat-icon--green"><TrophyIcon /></span>
+          <span><small>REWARDS</small><strong>Locked</strong></span>
+          <em>Coming later</em>
+        </div>
+        <div className="ngwu-dashboard-stat ngwu-dashboard-stat--guest">
+          <span className="ngwu-dashboard-stat-icon ngwu-dashboard-stat-icon--guest"><UsersIcon /></span>
+          <span><small>ACCOUNT</small><strong>Guest</strong></span>
+          <em>Playing instantly</em>
         </div>
       </section>
 
@@ -66,18 +123,23 @@ export function GameDashboardPage({ onNavigate }: GameDashboardPageProps) {
             <span className="ngwu-dashboard-kicker">CHOOSE YOUR NEXT MOVE</span>
             <h2 id="ngwu-modes-title">Game Modes</h2>
           </div>
-          <span className="ngwu-dashboard-guest-note">No sign-in to play</span>
+          <span className="ngwu-dashboard-guest-note">Play without signing in</span>
         </div>
+
         <div className="ngwu-dashboard-mode-grid">
           <Card className="ngwu-dashboard-mode ngwu-dashboard-mode--available">
             <div className="ngwu-dashboard-mode-topline">
-              <Badge tone="forest">Available</Badge>
+              <Badge tone="forest" dot>Playable now</Badge>
               <span className="ngwu-dashboard-mode-number">01</span>
+            </div>
+            <div className="ngwu-dashboard-mode-art ngwu-dashboard-mode-art--training">
+              <BoltIcon />
+              <span>TRAINING GROUND</span>
             </div>
             <h3>Training Ground</h3>
             <p>
-              Move your selected player with keyboard or touch controls. This preview
-              does not yet include a ball, teammates, or match results.
+              Get on the pitch and practise movement, passing, shooting, tackling,
+              and switching between your two controlled players.
             </p>
             <Button
               variant="secondary"
@@ -88,39 +150,31 @@ export function GameDashboardPage({ onNavigate }: GameDashboardPageProps) {
               Enter Training
             </Button>
           </Card>
+
           {GAME_MODES.map((mode, index) => (
             <Card key={mode.name} className="ngwu-dashboard-mode">
               <div className="ngwu-dashboard-mode-topline">
                 <Badge tone="open">{mode.status}</Badge>
-                <span className="ngwu-dashboard-mode-number">
-                  {String(index + 2).padStart(2, "0")}
-                </span>
+                <span className="ngwu-dashboard-mode-number">{mode.number}</span>
+              </div>
+              <div className={`ngwu-dashboard-mode-art ngwu-dashboard-mode-art--${index + 2}`}>
+                <span>{mode.number}</span>
               </div>
               <h3>{mode.name}</h3>
               <p>{mode.description}</p>
-              {mode.previewAction ? (
-                <Button
-                  variant="secondary"
-                  fullWidth
-                  onClick={() => onNavigate("join")}
-                >
-                  View room setup preview
-                </Button>
-              ) : (
-                <button
-                  type="button"
-                  className="ngwu-dashboard-disabled-action"
-                  disabled
-                >
-                  Not available yet
-                </button>
-              )}
+              <button
+                type="button"
+                className="ngwu-dashboard-disabled-action"
+                disabled
+              >
+                Not available yet
+              </button>
             </Card>
           ))}
         </div>
       </section>
 
-      <div className="ngwu-dashboard-lower-grid">
+      <section className="ngwu-dashboard-lower-grid">
         <Card className="ngwu-dashboard-panel">
           <div className="ngwu-dashboard-section-heading">
             <div>
@@ -130,25 +184,27 @@ export function GameDashboardPage({ onNavigate }: GameDashboardPageProps) {
             <Badge tone="open">Coming later</Badge>
           </div>
           <p>
-            Quests and rewards will appear when match results can be verified by the
-            server. No progress or currency is being awarded in this preview.
+            Daily challenges and rewards will be introduced when match results can
+            be verified by the game server. No progress or currency is being awarded
+            in this preview.
           </p>
         </Card>
 
         <Card className="ngwu-dashboard-panel">
           <div className="ngwu-dashboard-section-heading">
             <div>
-              <span className="ngwu-dashboard-kicker">CLUB NEWS</span>
+              <span className="ngwu-dashboard-kicker">CLUB UPDATE</span>
               <h2>Welcome to NGWU FC</h2>
             </div>
-            <Badge tone="gold">Game update</Badge>
+            <Badge tone="gold">Latest</Badge>
           </div>
           <p>
-            Guest access is ready. Training is available now; squad management, the
-            wallet, and full match modes will be introduced in later stages.
+            Stage 7 local ball gameplay is now in place. Match scoring, automatic
+            restarts, team AI, confirmed match rules, and online multiplayer are
+            still being developed.
           </p>
         </Card>
-      </div>
+      </section>
     </section>
   );
 }
