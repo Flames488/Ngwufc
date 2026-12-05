@@ -1,0 +1,206 @@
+import type { RosterPlayer, TeamSide } from "../data/roster";
+import type { FootballActor, Vector2 } from "./footballEngine";
+import type { MatchPhase } from "./matchRules";
+import type { PitchBounds } from "./playerEntity";
+
+export const PLAYERS_PER_TEAM = 4;
+export const OUTFIELD_FORMATION = [
+  "defender",
+  "midfielder",
+  "forward",
+] as const;
+
+export type LineupRole = "goalkeeper" | (typeof OUTFIELD_FORMATION)[number];
+
+export interface LineupPlayer {
+  readonly player: RosterPlayer;
+  readonly role: LineupRole;
+}
+
+export interface TeamLineup {
+  readonly team: TeamSide;
+  readonly starters: readonly LineupPlayer[];
+  readonly substitutes: readonly RosterPlayer[];
+}
+
+export type TeamLineups = Readonly<Record<TeamSide, TeamLineup>>;
+
+export interface LineupActor extends FootballActor {
+  readonly player: RosterPlayer;
+  readonly role: LineupRole;
+}
+
+export interface LineupSelection {
+  readonly starterNumbers: readonly number[];
+  readonly goalkeeperNumber: number;
+}
+
+export function createFairLineup(
+  roster: readonly RosterPlayer[],
+  random: () => number = Math.random
+): TeamLineup {
+  validateRoster(roster);
+  const shuffled = shuffle(roster, random);
+  const starters = shuffled.slice(0, PLAYERS_PER_TEAM);
+  const goalkeeper = starters[randomIndex(random, starters.length)];
+
+  return createManualLineup(roster, {
+    starterNumbers: starters.map(({ number }) => number),
+    goalkeeperNumber: goalkeeper.number,
+  });
+}
+
+export function createManualLineup(
+  roster: readonly RosterPlayer[],
+  selection: LineupSelection
+): TeamLineup {
+  validateRoster(roster);
+  if (selection.starterNumbers.length !== PLAYERS_PER_TEAM) {
+    throw new Error(`A lineup must contain exactly ${PLAYERS_PER_TEAM} starters.`);
+  }
+
+  const starterNumbers = new Set(selection.starterNumbers);
+  if (starterNumbers.size !== PLAYERS_PER_TEAM) {
+    throw new Error("A lineup cannot contain duplicate players.");
+  }
+  if (!starterNumbers.has(selection.goalkeeperNumber)) {
+    throw new Error("The goalkeeper must be one of the selected starters.");
+  }
+
+  const playersByNumber = new Map(roster.map((player) => [player.number, player]));
+  const selectedPlayers = selection.starterNumbers.map((number) => {
+    const player = playersByNumber.get(number);
+    if (!player) throw new Error(`Player ${number} is not in this team's roster.`);
+    return player;
+  });
+  const goalkeeper = playersByNumber.get(selection.goalkeeperNumber);
+  if (!goalkeeper) {
+    throw new Error(`Player ${selection.goalkeeperNumber} is not in this team's roster.`);
+  }
+
+  let outfieldIndex = 0;
+  const starters = selectedPlayers.map((player): LineupPlayer => {
+    if (player.number === goalkeeper.number) {
+      return { player, role: "goalkeeper" };
+    }
+
+    return {
+      player,
+      role: OUTFIELD_FORMATION[outfieldIndex++],
+    };
+  });
+
+  return {
+    team: roster[0].team,
+    starters,
+    substitutes: roster.filter((player) => !starterNumbers.has(player.number)),
+  };
+}
+
+export function createLineupActors(
+  lineups: TeamLineups,
+  bounds: PitchBounds,
+  radius = 28
+): readonly LineupActor[] {
+  return (["A", "B"] as const).flatMap((team) =>
+    lineups[team].starters.map(({ player, role }) => {
+      const position = getStartingPosition(role, team, bounds);
+      return {
+        id: `player-${player.number}`,
+        teamId: team,
+        player,
+        role,
+        radius,
+        ...position,
+        facing: { x: team === "A" ? 1 : -1, y: 0 },
+      };
+    })
+  );
+}
+
+export function substitutePlayer(
+  lineup: TeamLineup,
+  outgoingNumber: number,
+  incomingNumber: number,
+  phase: MatchPhase
+): TeamLineup {
+  if (phase !== "restartPending") {
+    throw new Error("Substitutions are only allowed during a stoppage.");
+  }
+  if (outgoingNumber === incomingNumber) {
+    throw new Error("Choose two different players for a substitution.");
+  }
+
+  const outgoingIndex = lineup.starters.findIndex(
+    ({ player }) => player.number === outgoingNumber
+  );
+  const incomingIndex = lineup.substitutes.findIndex(
+    ({ number }) => number === incomingNumber
+  );
+  if (outgoingIndex < 0 || incomingIndex < 0) {
+    throw new Error("The outgoing player must be on the pitch and the incoming player on the bench.");
+  }
+
+  const outgoing = lineup.starters[outgoingIndex];
+  const incoming = lineup.substitutes[incomingIndex];
+  const starters = [...lineup.starters];
+  starters[outgoingIndex] = { player: incoming, role: outgoing.role };
+  const substitutes = [...lineup.substitutes];
+  substitutes[incomingIndex] = outgoing.player;
+  return { ...lineup, starters, substitutes };
+}
+
+export function getStartingPosition(
+  role: LineupRole,
+  team: TeamSide,
+  bounds: PitchBounds
+): Vector2 {
+  const direction = team === "A" ? 1 : -1;
+  const centerY = (bounds.minY + bounds.maxY) / 2;
+  const depth = bounds.maxX - bounds.minX;
+  const distanceFromGoal = {
+    goalkeeper: 38,
+    defender: depth * 0.24,
+    midfielder: depth * 0.43,
+    forward: depth * 0.65,
+  }[role];
+  const x =
+    team === "A"
+      ? bounds.minX + distanceFromGoal
+      : bounds.maxX - distanceFromGoal;
+
+  return {
+    x: Math.max(bounds.minX + 32, Math.min(bounds.maxX - 32, x)),
+    y: centerY,
+  };
+}
+
+function validateRoster(roster: readonly RosterPlayer[]): void {
+  if (roster.length < PLAYERS_PER_TEAM) {
+    throw new Error(`A team needs at least ${PLAYERS_PER_TEAM} rostered players.`);
+  }
+  const team = roster[0]?.team;
+  if (!team || roster.some((player) => player.team !== team)) {
+    throw new Error("A lineup must be built from one team's roster.");
+  }
+  if (new Set(roster.map((player) => player.number)).size !== roster.length) {
+    throw new Error("A team's roster cannot contain duplicate player numbers.");
+  }
+}
+
+function shuffle<T>(values: readonly T[], random: () => number): T[] {
+  const result = [...values];
+  for (let index = result.length - 1; index > 0; index -= 1) {
+    const swapIndex = randomIndex(random, index + 1);
+    [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
+  }
+  return result;
+}
+
+function randomIndex(random: () => number, length: number): number {
+  const value = random();
+  if (!Number.isFinite(value) || value < 0 || value >= 1) {
+    throw new Error("Random source must return a value in the range [0, 1).");
+  }
+  return Math.floor(value * length);
+}

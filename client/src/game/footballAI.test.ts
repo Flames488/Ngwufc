@@ -143,4 +143,35 @@ describe("football AI", () => {
       )
     ).toBe(homeSupport.id);
   });
+
+  it("distributes pressure across a 4v4 lineup and keeps goalkeepers near their goal", () => {
+    const fullLineup: FootballActor[] = [
+    { ...homeCarrier, x: 365, y: 260, radius: 28, role: "outfield" },
+    { ...homeSupport, x: 350, y: 370, radius: 28, role: "outfield" },
+    { ...homeCarrier, id: "home-3", x: 500, y: 360, radius: 28, role: "outfield" },
+    { ...homeCarrier, id: "home-keeper", x: 66, y: 270, radius: 28, role: "goalkeeper" },
+    { ...away, id: "away-press", x: 650, y: 260, radius: 28, role: "outfield" },
+    { ...away, id: "away-cover", x: 724, y: 90, radius: 28, role: "outfield" },
+    { ...away, id: "away-mid", x: 724, y: 450, radius: 28, role: "outfield" },
+    { ...away, id: "away-keeper", x: 892, y: 270, radius: 28, role: "goalkeeper" },
+    ];
+    const carrier = fullLineup.find((actor) => actor.id === homeCarrier.id);
+    if (!carrier) throw new Error("Test lineup is missing its ball carrier.");
+    const ball = ballFor(carrier.id, { x: carrier.x, y: carrier.y });
+    const decisions = decideFootballAI(
+    fullLineup,
+    ball,
+    "A",
+    carrier.id,
+    { minX: 28, maxX: 932, minY: 28, maxY: 512 }
+    );
+    const press = decisions.find(({ actorId }) => actorId === "away-press");
+    const cover = decisions.find(({ actorId }) => actorId === "away-cover");
+    const goalkeeper = decisions.find(({ actorId }) => actorId === "away-keeper");
+
+    expect(decisions).toHaveLength(7);
+    expect(press?.move).toEqual({ x: -1, y: 0 });
+    expect(cover?.move.y).toBeGreaterThan(0);
+    expect(goalkeeper?.move).toEqual({ x: 0, y: 0 });
+  });
 });

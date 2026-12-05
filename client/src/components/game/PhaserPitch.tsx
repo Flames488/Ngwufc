@@ -1,14 +1,28 @@
 import { useEffect, useRef, useState } from "react";
 import type { Game, GameObjects } from "phaser";
-import type { TeamSide } from "../../data/roster";
+import {
+  CLUB_ROSTER,
+  type RosterPlayer,
+  type TeamSide,
+} from "../../data/roster";
 import {
   createFootballEngineState,
-  createPrototypeGoalMouths,
   stepFootballEngine,
   type FootballActor,
   type FootballActorIntent,
   type FootballEngineState,
+  type FootballEvent,
 } from "../../game/footballEngine";
+import {
+  advanceMatchClock,
+  applyMatchEvents,
+  createMatchState,
+  finishMatch,
+  formatMatchClock,
+  startMatchRestart,
+  type MatchRestart,
+  type MatchState,
+} from "../../game/matchRules";
 import {
   decideFootballAI,
   selectControlledPlayerAfterPossessionChange,
@@ -18,15 +32,21 @@ import {
   type LocalControlIntent,
 } from "../../game/input";
 import { createPlayerSpriteDataUri } from "../../game/playerArt";
+import { FIELD_BOUNDS, PROTOTYPE_GOALS } from "../../game/pitchGeometry";
+import {
+  createLineupActors,
+  type LineupActor,
+  type TeamLineups,
+} from "../../game/teamManagement";
 import {
   getPlayerAnimationState,
   stepPlayerEntity,
-  type PlayerEntityState,
 } from "../../game/playerEntity";
 
-const FIELD_BOUNDS = { minX: 28, maxX: 932, minY: 28, maxY: 512 };
-const PROTOTYPE_GOALS = createPrototypeGoalMouths(FIELD_BOUNDS);
-const HOME_PLAYER_IDS = ["home-1", "home-2"] as const;
+const PLAYER_RADIUS = 28;
+const PLAYER_RUN_ANIMATION = (number: number) => `ngwu-player-${number}-run`;
+const PLAYER_TEXTURE = (number: number, frame: number) =>
+  `ngwu-player-${number}-${frame}`;
 
 export interface PhaserPitchProps {
   teamLabel: string;
@@ -34,6 +54,11 @@ export interface PhaserPitchProps {
   playerNumber: number;
   playerTeam: TeamSide;
   isPaused?: boolean;
+  mode?: "training" | "match";
+  lineups?: TeamLineups;
+  initialKickoffTeam?: TeamSide;
+  isMatchFinished?: boolean;
+  onMatchStateChange?: (state: MatchState) => void;
 }
 
 export function PhaserPitch({
@@ -42,11 +67,20 @@ export function PhaserPitch({
   playerNumber,
   playerTeam,
   isPaused = false,
+  mode = "training",
+  lineups,
+  initialKickoffTeam = "A",
+  isMatchFinished = false,
+  onMatchStateChange,
 }: PhaserPitchProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<Game | null>(null);
   const controlIntentRef = useRef(controlIntent);
   const isPausedRef = useRef(isPaused);
+  const modeRef = useRef(mode);
+  const lineupsRef = useRef(lineups);
+  const isMatchFinishedRef = useRef(isMatchFinished);
+  const onMatchStateChangeRef = useRef(onMatchStateChange);
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
@@ -56,6 +90,13 @@ export function PhaserPitch({
   useEffect(() => {
     isPausedRef.current = isPaused;
   }, [isPaused]);
+
+  useEffect(() => {
+    modeRef.current = mode;
+    lineupsRef.current = lineups;
+    isMatchFinishedRef.current = isMatchFinished;
+    onMatchStateChangeRef.current = onMatchStateChange;
+  }, [isMatchFinished, lineups, mode, onMatchStateChange]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -75,44 +116,40 @@ export function PhaserPitch({
 
         const Phaser = module.default;
         const opponentTeam: TeamSide = playerTeam === "A" ? "B" : "A";
-        const opponentNumber = opponentTeam === "A" ? 1 : 2;
 
         class PitchScene extends Phaser.Scene {
           private playerVisuals: GameObjects.Sprite[] = [];
-          private playerEntities: PlayerEntityState[] = [
-            { x: 365, y: 260, radius: 28 },
-            { x: 350, y: 370, radius: 28 },
-            { x: 650, y: 270, radius: 28 },
-          ];
-          private playerFacings = [
-            { x: 1, y: 0 },
-            { x: 1, y: 0 },
-            { x: -1, y: 0 },
-          ];
-          private controlledPlayerIndex = 0;
+          private playerEntities: LineupActor[] = [];
+          private controlledPlayerId = "";
           private previousSwitch = false;
           private footballState: FootballEngineState =
             createFootballEngineState({ x: 365, y: 260 });
+          private matchState = createMatchState(initialKickoffTeam, FIELD_BOUNDS);
           private ballVisual?: GameObjects.Container;
           private selectionRing?: GameObjects.Ellipse;
           private statusText?: GameObjects.Text;
           private eventText?: GameObjects.Text;
           private lastEventMessage = "Move near the ball to take possession";
+          private lastLineupSignature = "";
+          private lastReportedMatchState = "";
 
           constructor() {
             super({ key: "NgwuFcPitch" });
           }
 
           preload(): void {
-            for (let frame = 0; frame < 4; frame += 1) {
-              this.load.image(
-                `ngwu-player-${frame}`,
-                createPlayerSpriteDataUri(playerNumber, playerTeam, frame, "sprite")
-              );
-              this.load.image(
-                `ngwu-opponent-${frame}`,
-                createPlayerSpriteDataUri(opponentNumber, opponentTeam, frame, "sprite")
-              );
+            for (const player of CLUB_ROSTER) {
+              for (let frame = 0; frame < 4; frame += 1) {
+                this.load.image(
+                  PLAYER_TEXTURE(player.number, frame),
+                  createPlayerSpriteDataUri(
+                    player.number,
+                    player.team,
+                    frame,
+                    "sprite"
+                  )
+                );
+              }
             }
           }
 
@@ -120,6 +157,11 @@ export function PhaserPitch({
             const width = this.scale.width;
             const height = this.scale.height;
             const inset = 28;
+            this.playerEntities = this.getInitialPlayers();
+            this.controlledPlayerId =
+              this.playerEntities.find((player) => player.player.number === playerNumber)?.id ??
+              this.playerEntities.find((player) => player.teamId === playerTeam)?.id ??
+              "";
 
             this.cameras.main.setBackgroundColor("#245b37");
 
@@ -141,28 +183,22 @@ export function PhaserPitch({
 
             this.drawPrototypeGoals(width, height, inset);
 
-            this.anims.create({
-              key: "ngwu-player-run",
-              frames: [0, 1, 2, 3].map((frame) => ({
-                key: `ngwu-player-${frame}`,
-              })),
-              frameRate: 9,
-              repeat: -1,
-            });
-            this.anims.create({
-              key: "ngwu-opponent-run",
-              frames: [0, 1, 2, 3].map((frame) => ({
-                key: `ngwu-opponent-${frame}`,
-              })),
-              frameRate: 9,
-              repeat: -1,
-            });
+            for (const player of CLUB_ROSTER) {
+              this.anims.create({
+                key: PLAYER_RUN_ANIMATION(player.number),
+                frames: [0, 1, 2, 3].map((frame) => ({
+                  key: PLAYER_TEXTURE(player.number, frame),
+                })),
+                frameRate: 9,
+                repeat: -1,
+              });
+            }
             this.playerVisuals = this.playerEntities.map((entity, index) =>
               this.add
                 .sprite(
                   entity.x,
                   entity.y,
-                  index === 2 ? "ngwu-opponent-0" : "ngwu-player-0"
+                  PLAYER_TEXTURE(entity.player.number, 0)
                 )
                 .setDisplaySize(52, 66)
                 .setDepth(4)
@@ -206,21 +242,85 @@ export function PhaserPitch({
               .setOrigin(0.5, 1)
               .setAlpha(0.95)
               .setDepth(7);
+            if (modeRef.current === "match") {
+              const restart = this.matchState.restart;
+              if (!lineupsRef.current || !restart) {
+                throw new Error("A 4v4 match requires both team lineups.");
+              }
+              this.footballState = this.createRestartBall(restart);
+              this.lastEventMessage = this.matchState.lastEvent;
+              this.reportMatchState(true);
+            }
             this.updateHud();
           }
 
           update(time: number, delta: number): void {
             if (!this.ballVisual || isPausedRef.current) return;
 
-            const control = controlIntentRef.current;
+            this.syncMatchLineup();
+            if (
+              modeRef.current === "match" &&
+              isMatchFinishedRef.current &&
+              this.matchState.phase !== "finished"
+            ) {
+              this.matchState = finishMatch(this.matchState);
+              this.lastEventMessage = this.matchState.lastEvent;
+              this.reportMatchState();
+            }
+            if (
+              modeRef.current === "match" &&
+              this.matchState.phase === "finished"
+            ) {
+              this.updateHud();
+              this.reportMatchState();
+              return;
+            }
+
+            const requestedControl = controlIntentRef.current;
+            let control = requestedControl;
             if (control.action.switch && !this.previousSwitch) {
-              this.controlledPlayerIndex =
-                (this.controlledPlayerIndex + 1) % HOME_PLAYER_IDS.length;
-              this.lastEventMessage = `Selected home player ${this.controlledPlayerIndex + 1}`;
+              const teammates = this.playerEntities.filter(
+                (player) => player.teamId === playerTeam
+              );
+              const currentIndex = teammates.findIndex(
+                (player) => player.id === this.controlledPlayerId
+              );
+              const nextPlayer =
+                teammates[(currentIndex + 1 + teammates.length) % teammates.length];
+              if (nextPlayer) {
+                this.controlledPlayerId = nextPlayer.id;
+                this.lastEventMessage = `Selected ${nextPlayer.player.name}`;
+              }
             }
             this.previousSwitch = control.action.switch;
 
-            const controlledIndex = this.controlledPlayerIndex;
+            const pendingRestart =
+              modeRef.current === "match" &&
+              this.matchState.phase === "restartPending";
+            if (pendingRestart) {
+              if (!requestedControl.action.pass) {
+                this.updateHud();
+                this.reportMatchState();
+                return;
+              }
+
+              const restartTeam = this.matchState.restart?.team;
+              this.matchState = startMatchRestart(this.matchState);
+              this.lastEventMessage = this.matchState.lastEvent;
+              control =
+                restartTeam === playerTeam ? requestedControl : IDLE_CONTROL_INTENT;
+            }
+
+            let controlledIndex = this.playerEntities.findIndex(
+              (player) => player.id === this.controlledPlayerId
+            );
+            if (controlledIndex < 0) {
+              controlledIndex = this.playerEntities.findIndex(
+                (player) => player.teamId === playerTeam
+              );
+              this.controlledPlayerId =
+                this.playerEntities[controlledIndex]?.id ?? "";
+            }
             const move = control.move;
             const playerMoves = this.playerEntities.map(
               () => IDLE_CONTROL_INTENT.move
@@ -230,32 +330,28 @@ export function PhaserPitch({
               const obstacles = this.playerEntities.filter(
                 (_, index) => index !== controlledIndex
               );
-              this.playerEntities[controlledIndex] = stepPlayerEntity(
-                this.playerEntities[controlledIndex],
+              const currentPlayer = this.playerEntities[controlledIndex];
+              const nextPlayer = stepPlayerEntity(
+                currentPlayer,
                 move,
                 delta / 1000,
                 FIELD_BOUNDS,
                 170,
                 obstacles
               );
-              this.playerFacings[controlledIndex] = move;
+              this.playerEntities[controlledIndex] = {
+                ...currentPlayer,
+                ...nextPlayer,
+                facing: move,
+              };
             }
 
-            const initialActors: FootballActor[] = this.playerEntities.map(
-              (entity, index) => ({
-                id: index === 2 ? "away-1" : HOME_PLAYER_IDS[index],
-                teamId: index === 2 ? opponentTeam : playerTeam,
-                x: entity.x,
-                y: entity.y,
-                radius: entity.radius,
-                facing: this.playerFacings[index],
-              })
-            );
+            const initialActors: FootballActor[] = this.playerEntities;
             const aiDecisions = decideFootballAI(
               initialActors,
               this.footballState.ball,
               playerTeam,
-              HOME_PLAYER_IDS[controlledIndex],
+              this.controlledPlayerId,
               FIELD_BOUNDS
             );
             for (const decision of aiDecisions) {
@@ -269,53 +365,48 @@ export function PhaserPitch({
                 const obstacles = this.playerEntities.filter(
                   (_, index) => index !== playerIndex
                 );
-                this.playerEntities[playerIndex] = stepPlayerEntity(
-                  this.playerEntities[playerIndex],
+                const currentPlayer = this.playerEntities[playerIndex];
+                const nextPlayer = stepPlayerEntity(
+                  currentPlayer,
                   decision.move,
                   delta / 1000,
                   FIELD_BOUNDS,
                   150,
                   obstacles
                 );
-                this.playerFacings[playerIndex] = decision.move;
+                this.playerEntities[playerIndex] = {
+                  ...currentPlayer,
+                  ...nextPlayer,
+                  facing: decision.move,
+                };
               }
             }
 
-            const actors: FootballActor[] = this.playerEntities.map(
-              (entity, index) => ({
-                id: index === 2 ? "away-1" : HOME_PLAYER_IDS[index],
-                teamId: index === 2 ? opponentTeam : playerTeam,
-                x: entity.x,
-                y: entity.y,
-                radius: entity.radius,
-                facing: this.playerFacings[index],
-              })
-            );
+            const actors: FootballActor[] = this.playerEntities;
             this.playerVisuals.forEach((visual, index) => {
               const entity = this.playerEntities[index];
               const isMoving =
                 getPlayerAnimationState(playerMoves[index]) === "running";
               if (isMoving && !visual.anims.isPlaying) {
-                visual.play(index === 2 ? "ngwu-opponent-run" : "ngwu-player-run");
+                visual.play(PLAYER_RUN_ANIMATION(entity.player.number));
               } else if (!isMoving && visual.anims.isPlaying) {
                 visual.anims.stop();
-                visual.setTexture(index === 2 ? "ngwu-opponent-0" : "ngwu-player-0");
+                visual.setTexture(PLAYER_TEXTURE(entity.player.number, 0));
               }
               visual.setPosition(
                 entity.x,
                 entity.y + (isMoving ? 0 : Math.sin(time * 0.003 + index) * 0.7)
               );
               visual.setRotation(
-                Math.atan2(
-                  this.playerFacings[index].y,
-                  this.playerFacings[index].x
-                ) + Math.PI / 2
+                Math.atan2(entity.facing.y, entity.facing.x) + Math.PI / 2
               );
             });
-            this.selectionRing?.setPosition(
-              this.playerEntities[controlledIndex].x,
-              this.playerEntities[controlledIndex].y
+            const selectedPlayer = this.playerEntities.find(
+              (player) => player.id === this.controlledPlayerId
             );
+            if (selectedPlayer) {
+              this.selectionRing?.setPosition(selectedPlayer.x, selectedPlayer.y);
+            }
 
             const previousStatus = this.footballState.ball.status;
             const previousBall = this.footballState.ball;
@@ -328,66 +419,63 @@ export function PhaserPitch({
             const result = stepFootballEngine(
               this.footballState,
               actors,
-              HOME_PLAYER_IDS[controlledIndex],
+              this.controlledPlayerId,
               control,
               delta / 1000,
               FIELD_BOUNDS,
               PROTOTYPE_GOALS,
               actorIntents
             );
-            this.footballState = result.state;
-            if (previousStatus !== result.state.ball.status) {
-              this.lastEventMessage =
-                result.state.ball.status === "goal"
-                  ? `Goal detected for Team ${result.state.ball.lastTouchTeamId ?? "?"} · restart rules undecided`
-                  : "Ball out · restart rules undecided";
-            }
-            for (const event of result.events) {
-              switch (event.type) {
-                case "possession-changed":
-                  this.lastEventMessage = `Player ${event.playerId} has the ball`;
-                  break;
-                case "interception":
-                  this.lastEventMessage = `Interception by Team ${event.teamId}`;
-                  break;
-                case "pass":
-                  this.lastEventMessage = `Pass by Team ${event.teamId}`;
-                  break;
-                case "shot":
-                  this.lastEventMessage = `Shot by Team ${event.teamId}`;
-                  break;
-                case "tackle":
-                  this.lastEventMessage = `Tackle by Team ${event.teamId}`;
-                  break;
-                case "goal-detected":
-                  this.lastEventMessage = "Goal detected · rules/restart not yet applied";
-                  break;
-                case "ball-out":
-                  this.lastEventMessage = "Ball out · restart rules undecided";
-                  break;
+            if (modeRef.current === "match") {
+              this.matchState = advanceMatchClock(
+                this.matchState,
+                delta / 1000
+              );
+              this.matchState = applyMatchEvents(
+                this.matchState,
+                result.events,
+                result.state.ball,
+                FIELD_BOUNDS,
+                actors
+              );
+              this.footballState =
+                this.matchState.phase === "restartPending" &&
+                this.matchState.restart
+                  ? this.createRestartBall(this.matchState.restart)
+                  : result.state;
+              if (this.matchState.phase === "restartPending") {
+                this.lastEventMessage = this.matchState.lastEvent;
+              } else {
+                this.updateEventMessage(result.events);
               }
+              this.reportMatchState();
+            } else {
+              this.footballState = result.state;
+              if (previousStatus !== result.state.ball.status) {
+                this.lastEventMessage =
+                  result.state.ball.status === "goal"
+                    ? `Goal detected for Team ${result.state.ball.lastTouchTeamId ?? "?"} · restart rules undecided`
+                    : "Ball out · restart rules undecided";
+              }
+              this.updateEventMessage(result.events);
             }
             const nextControlledPlayerId =
               selectControlledPlayerAfterPossessionChange(
-                HOME_PLAYER_IDS[this.controlledPlayerIndex],
+                this.controlledPlayerId,
                 previousBall,
                 result.state.ball,
                 actors,
                 playerTeam
               );
-            const nextControlledIndex = HOME_PLAYER_IDS.findIndex(
-              (playerId) => playerId === nextControlledPlayerId
-            );
-            if (
-              nextControlledIndex >= 0 &&
-              nextControlledIndex !== this.controlledPlayerIndex
-            ) {
-              this.controlledPlayerIndex = nextControlledIndex;
-              this.lastEventMessage += ` · control switched to home player ${nextControlledIndex + 1}`;
+            if (this.playerEntities.some((player) => player.id === nextControlledPlayerId)) {
+              if (this.controlledPlayerId !== nextControlledPlayerId) {
+                this.controlledPlayerId = nextControlledPlayerId;
+                this.lastEventMessage += ` · control switched to ${this.playerEntities.find((player) => player.id === nextControlledPlayerId)?.player.name ?? "teammate"}`;
+              }
             }
             this.ballVisual.setPosition(
-              result.state.ball.position.x,
-              result.state.ball.position.y
+              this.footballState.ball.position.x,
+              this.footballState.ball.position.y
             );
             this.updateHud();
           }
@@ -405,11 +493,259 @@ export function PhaserPitch({
               .setDepth(1);
           }
 
+          private getInitialPlayers(): LineupActor[] {
+            if (modeRef.current === "match") {
+              const lineups = lineupsRef.current;
+              if (!lineups) {
+                throw new Error("A 4v4 match requires both team lineups.");
+              }
+              this.lastLineupSignature = this.lineupSignature(lineups);
+              return [...createLineupActors(lineups, FIELD_BOUNDS, PLAYER_RADIUS)];
+            }
+
+            const ownPlayers = CLUB_ROSTER.filter(
+              (player) => player.team === playerTeam
+            );
+            const controlledPlayer = CLUB_ROSTER.find(
+              (player) => player.number === playerNumber
+            );
+            const teammate = ownPlayers.find(
+              (player) => player.number !== playerNumber
+            );
+            const opponent = CLUB_ROSTER.find(
+              (player) => player.team === opponentTeam
+            );
+            if (!controlledPlayer || !teammate || !opponent) {
+              throw new Error("The selected roster does not contain training players.");
+            }
+
+            return [
+              this.trainingActor(controlledPlayer, 365, 260, { x: 1, y: 0 }),
+              this.trainingActor(teammate, 350, 370, { x: 1, y: 0 }),
+              this.trainingActor(opponent, 650, 270, { x: -1, y: 0 }),
+            ];
+          }
+
+          private trainingActor(
+            player: RosterPlayer,
+            x: number,
+            y: number,
+            facing: { readonly x: number; readonly y: number }
+          ): LineupActor {
+            return {
+              id: `player-${player.number}`,
+              teamId: player.team,
+              player,
+              role: "forward",
+              x,
+              y,
+              radius: PLAYER_RADIUS,
+              facing,
+            };
+          }
+
+          private lineupSignature(lineups: TeamLineups): string {
+            return (["A", "B"] as const)
+              .flatMap((team) =>
+                lineups[team].starters.map(
+                  ({ player, role }) => `${team}:${role}:${player.number}`
+                )
+              )
+              .join("|");
+          }
+
+          private syncMatchLineup(): void {
+            if (modeRef.current !== "match" || !lineupsRef.current) return;
+            const signature = this.lineupSignature(lineupsRef.current);
+            if (signature === this.lastLineupSignature) return;
+
+            const previousPlayers = this.playerEntities;
+            const previousSelected = previousPlayers.find(
+              (player) => player.id === this.controlledPlayerId
+            );
+            const previousCarrier = previousPlayers.find(
+              (player) => player.id === this.footballState.ball.carrierId
+            );
+            const previousBySlot = new Map(
+              previousPlayers.map((player) => [
+                `${player.teamId}:${player.role}`,
+                player,
+              ])
+            );
+            const nextPlayers = createLineupActors(
+              lineupsRef.current,
+              FIELD_BOUNDS,
+              PLAYER_RADIUS
+            ).map((player) => {
+              const previous = previousBySlot.get(
+                `${player.teamId}:${player.role}`
+              );
+              return previous
+                ? {
+                    ...player,
+                    x: previous.x,
+                    y: previous.y,
+                    facing: previous.facing,
+                  }
+                : player;
+            });
+
+            const nextBySlot = new Map(
+              nextPlayers.map((player) => [
+                `${player.teamId}:${player.role}`,
+                player,
+              ])
+            );
+            this.playerVisuals.forEach((visual, index) => {
+              const previous = previousPlayers[index];
+              const next = nextPlayers.find(
+                (player) =>
+                  `${player.teamId}:${player.role}` ===
+                  `${previous?.teamId}:${previous?.role}`
+              );
+              if (!next || next.player.number === previous?.player.number) return;
+              visual.anims.stop();
+              visual.setTexture(PLAYER_TEXTURE(next.player.number, 0));
+              visual.setPosition(next.x, next.y);
+            });
+
+            this.playerEntities = nextPlayers;
+            if (previousSelected) {
+              this.controlledPlayerId =
+                nextBySlot.get(
+                  `${previousSelected.teamId}:${previousSelected.role}`
+                )?.id ?? this.controlledPlayerId;
+            }
+            if (previousCarrier) {
+              const replacement = nextBySlot.get(
+                `${previousCarrier.teamId}:${previousCarrier.role}`
+              );
+              if (replacement) {
+                this.footballState = {
+                  ...this.footballState,
+                  ball: {
+                    ...this.footballState.ball,
+                    carrierId: replacement.id,
+                    lastTouchTeamId: replacement.teamId,
+                    position: { x: replacement.x, y: replacement.y },
+                  },
+                };
+              }
+            }
+            this.lastLineupSignature = signature;
+          }
+
+          private nearestPlayer(
+            team: TeamSide,
+            position: { readonly x: number; readonly y: number }
+          ): LineupActor {
+            const nearest = this.playerEntities
+              .filter((player) => player.teamId === team)
+              .sort((first, second) => {
+                const firstDistance =
+                  (first.x - position.x) ** 2 + (first.y - position.y) ** 2;
+                const secondDistance =
+                  (second.x - position.x) ** 2 + (second.y - position.y) ** 2;
+                return firstDistance - secondDistance || first.id.localeCompare(second.id);
+              })[0];
+            if (!nearest) throw new Error(`Team ${team} has no active players.`);
+            return nearest;
+          }
+
+          private createRestartBall(restart: MatchRestart): FootballEngineState {
+            const restartPlayer = this.nearestPlayer(restart.team, restart.position);
+            const restartPlayerIndex = this.playerEntities.findIndex(
+              (player) => player.id === restartPlayer.id
+            );
+            this.playerEntities[restartPlayerIndex] = {
+              ...restartPlayer,
+              ...restart.position,
+            };
+            this.playerVisuals[restartPlayerIndex]?.setPosition(
+              restart.position.x,
+              restart.position.y
+            );
+            if (restart.team === playerTeam) {
+              this.controlledPlayerId = restartPlayer.id;
+            }
+            const freshState = createFootballEngineState(
+              restart.position,
+              this.footballState.ball.radius
+            );
+            return {
+              ...freshState,
+              ball: {
+                ...freshState.ball,
+                carrierId: restartPlayer.id,
+                lastTouchTeamId: restart.team,
+              },
+            };
+          }
+
+          private reportMatchState(force = false): void {
+            if (modeRef.current !== "match") return;
+            const { phase, score, elapsedSeconds, restart, lastEvent } =
+              this.matchState;
+            const signature = [
+              phase,
+              score.A,
+              score.B,
+              Math.floor(elapsedSeconds),
+              restart?.kind ?? "",
+              restart?.team ?? "",
+              lastEvent,
+            ].join(":");
+            if (!force && signature === this.lastReportedMatchState) return;
+            this.lastReportedMatchState = signature;
+            onMatchStateChangeRef.current?.(this.matchState);
+          }
+
+          private updateEventMessage(events: readonly FootballEvent[]): void {
+            for (const event of events) {
+              switch (event.type) {
+                case "possession-changed":
+                  this.lastEventMessage = `Player ${event.playerId} has the ball`;
+                  break;
+                case "interception":
+                  this.lastEventMessage = `Interception by Team ${event.teamId}`;
+                  break;
+                case "pass":
+                  this.lastEventMessage = `Pass by Team ${event.teamId}`;
+                  break;
+                case "shot":
+                  this.lastEventMessage = `Shot by Team ${event.teamId}`;
+                  break;
+                case "tackle":
+                  this.lastEventMessage = `Tackle by Team ${event.teamId}`;
+                  break;
+                case "goal-detected":
+                  this.lastEventMessage = "Goal detected";
+                  break;
+                case "ball-out":
+                  this.lastEventMessage = "Ball out";
+                  break;
+              }
+            }
+          }
+
           private updateHud() {
             const { ball } = this.footballState;
-            this.statusText?.setText(
-              `BALL ${ball.status.toUpperCase()} · ${ball.carrierId ?? "LOOSE"} · MOVE WASD/ARROWS · PASS SPACE/P · SHOOT F · TACKLE E · SWITCH Q`
-            );
+            if (modeRef.current === "match") {
+              const restart = this.matchState.restart;
+              const phaseLabel =
+                this.matchState.phase === "restartPending" && restart
+                  ? `${restart.kind.toUpperCase()} · TEAM ${restart.team} · PRESS SPACE TO RESUME`
+                  : this.matchState.phase === "finished"
+                    ? "MATCH ENDED"
+                    : "IN PLAY";
+              this.statusText?.setText(
+                `TEAM A ${this.matchState.score.A} – ${this.matchState.score.B} TEAM B · ${formatMatchClock(this.matchState.elapsedSeconds)} · ${phaseLabel}`
+              );
+            } else {
+              this.statusText?.setText(
+                `BALL ${ball.status.toUpperCase()} · ${ball.carrierId ?? "LOOSE"} · MOVE WASD/ARROWS · PASS SPACE/P · SHOOT F · TACKLE E · SWITCH Q`
+              );
+            }
             this.eventText?.setText(this.lastEventMessage);
           }
         }
@@ -446,23 +782,28 @@ export function PhaserPitch({
       gameRef.current?.destroy(true);
       gameRef.current = null;
     };
-  }, [playerNumber, playerTeam]);
+  }, [mode, playerNumber, playerTeam]);
 
   return (
-    <div className="ngwu-pitch-preview">
+    <div className={`ngwu-pitch-preview${mode === "match" ? " ngwu-pitch-preview--match" : ""}`}>
       <div
         ref={hostRef}
         className="ngwu-pitch-canvas"
         role="img"
-        aria-label={`NGWU FC local training pitch for ${teamLabel}`}
+        aria-label={`NGWU FC local ${mode === "match" ? "4v4 match" : "training pitch"} for ${teamLabel}`}
       />
       <div className="ngwu-pitch-caption" aria-live="polite">
         <strong>{teamLabel}</strong>
-        <span>Guest training session · match rules and scoring are not active</span>
+        <span>
+          {mode === "match"
+            ? "Local 4v4 · 3 outfield and one feet-only goalkeeper"
+            : "Guest training session · match rules are not active"}
+        </span>
       </div>
       {loadError ? (
         <p className="ngwu-form-error" role="alert">
-          The training pitch could not be loaded. Reload the page to try again.
+          The {mode === "match" ? "local match" : "training pitch"} could not be loaded.
+          Reload the page to try again.
         </p>
       ) : null}
     </div>

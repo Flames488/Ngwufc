@@ -1,11 +1,26 @@
 import { useEffect, useRef, useState } from "react";
-import { TEAM_A_ROSTER } from "../data/roster";
+import {
+  TEAM_A_ROSTER,
+  TEAM_B_ROSTER,
+  type TeamSide,
+} from "../data/roster";
 import { LocalControls } from "../components/game/LocalControls";
 import { PhaserPitch } from "../components/game/PhaserPitch";
 import { createAnonymousSession, type AnonymousSession } from "../api/sessions";
 import { ClubCrest } from "../components/ui/ClubCrest";
 import { IDLE_CONTROL_INTENT, type LocalControlIntent } from "../game/input";
+import { FIELD_BOUNDS } from "../game/pitchGeometry";
+import {
+  createMatchState,
+  formatMatchClock,
+  type MatchState,
+} from "../game/matchRules";
 import { releaseGameDisplay } from "../game/display";
+import {
+  createFairLineup,
+  substitutePlayer,
+  type TeamLineups,
+} from "../game/teamManagement";
 import type { AppRoute } from "../types/navigation";
 
 interface GamePlayPageProps {
@@ -20,6 +35,7 @@ function isPortraitViewport(): boolean {
 }
 
 export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
+  const [gameMode, setGameMode] = useState<"training" | "match">("training");
   const [isPortrait, setIsPortrait] = useState(isPortraitViewport);
   const [controlIntent, setControlIntent] = useState<LocalControlIntent>(
     IDLE_CONTROL_INTENT
@@ -27,6 +43,18 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
   const [session, setSession] = useState<AnonymousSession | null>(null);
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [sessionAttempt, setSessionAttempt] = useState(0);
+  const [lineups, setLineups] = useState<TeamLineups>(() => ({
+    A: createFairLineup(TEAM_A_ROSTER),
+    B: createFairLineup(TEAM_B_ROSTER),
+  }));
+  const [kickoffTeam, setKickoffTeam] = useState<TeamSide>("A");
+  const [matchState, setMatchState] = useState<MatchState>(() =>
+    createMatchState("A", FIELD_BOUNDS)
+  );
+  const [isMatchFinished, setIsMatchFinished] = useState(false);
+  const [subOut, setSubOut] = useState("");
+  const [subIn, setSubIn] = useState("");
+  const [substitutionError, setSubstitutionError] = useState<string | null>(null);
   const sessionRequestRef = useRef<Promise<AnonymousSession> | null>(null);
 
   useEffect(() => {
@@ -80,13 +108,57 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
     setSessionAttempt((attempt) => attempt + 1);
   };
 
+  const startLocalMatch = () => {
+    const firstKickoff: TeamSide = Math.random() < 0.5 ? "A" : "B";
+    setControlIntent(IDLE_CONTROL_INTENT);
+    setKickoffTeam(firstKickoff);
+    setMatchState(createMatchState(firstKickoff, FIELD_BOUNDS));
+    setIsMatchFinished(false);
+    setSubstitutionError(null);
+    setGameMode("match");
+  };
+
+  const makeManualSubstitution = () => {
+    try {
+      const outgoingNumber = selectedOutgoing;
+      const incomingNumber = selectedIncoming;
+      if (outgoingNumber === undefined || incomingNumber === undefined) {
+        throw new Error("Choose an on-pitch player and a bench player.");
+      }
+      const nextLineup = substitutePlayer(
+        lineups.A,
+        outgoingNumber,
+        incomingNumber,
+        matchState.phase
+      );
+      setLineups({ ...lineups, A: nextLineup });
+      setSubstitutionError(null);
+      setSubOut("");
+      setSubIn("");
+    } catch (error: unknown) {
+      setSubstitutionError(
+        error instanceof Error ? error.message : "The substitution could not be applied."
+      );
+    }
+  };
+
+  const selectedOutgoing =
+    lineups.A.starters.find(({ player }) => player.number === Number(subOut))
+      ?.player.number ?? lineups.A.starters[0]?.player.number;
+  const selectedIncoming =
+    lineups.A.substitutes.find(({ number }) => number === Number(subIn))?.number ??
+    lineups.A.substitutes[0]?.number;
+
   return (
-    <section className="ngwu-direct-game" aria-label="NGWU FC training game">
+    <section
+      className={`ngwu-direct-game${gameMode === "match" ? " ngwu-direct-game--match" : ""}`}
+      aria-label={`NGWU FC ${gameMode === "match" ? "local 4v4 match" : "training game"}`}
+    >
       <header className="ngwu-direct-game-header">
         <div className="ngwu-direct-game-brand">
           <ClubCrest size="sm" decorative />
           <span>
-            <h1>Training Ground</h1>
+            <h1>{gameMode === "match" ? "Local 4v4 Match" : "Training Ground"}</h1>
             <small>GUEST SESSION · TEAM A</small>
           </span>
         </div>
@@ -95,6 +167,27 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
             GUEST SESSION ACTIVE
           </span>
         ) : null}
+        {gameMode === "match" ? (
+          <span className="ngwu-match-score" role="status" aria-live="polite">
+            TEAM A {matchState.score.A}–{matchState.score.B} TEAM B ·{" "}
+            {formatMatchClock(matchState.elapsedSeconds)}
+          </span>
+        ) : null}
+        <div className="ngwu-direct-game-actions">
+          {gameMode === "training" ? (
+            <button type="button" onClick={startLocalMatch}>
+              Start 4v4 Match
+            </button>
+          ) : isMatchFinished ? (
+            <button type="button" onClick={() => setGameMode("training")}>
+              Return to Training
+            </button>
+          ) : (
+            <button type="button" onClick={() => setIsMatchFinished(true)}>
+              End Match
+            </button>
+          )}
+        </div>
         <button
           type="button"
           className="ngwu-direct-game-leave"
@@ -104,20 +197,92 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
         </button>
       </header>
 
+      {gameMode === "match" &&
+      matchState.phase === "restartPending" &&
+      matchState.restart ? (
+        <section
+          className="ngwu-match-management"
+          aria-label="Manual lineup and substitution controls"
+        >
+          <div className="ngwu-match-management-copy">
+            <strong>
+              Team {matchState.restart.team} · {matchState.restart.kind}
+            </strong>
+            <span>
+              Make manual Team A substitutions during this stoppage, then press
+              Space/P or Restart to continue.
+            </span>
+          </div>
+          <label>
+            Substitute off
+            <select
+              aria-label="Player to substitute off"
+              value={selectedOutgoing ?? ""}
+              onChange={(event) => setSubOut(event.target.value)}
+            >
+              {lineups.A.starters.map(({ player, role }) => (
+                <option key={player.number} value={player.number}>
+                  {player.number} · {player.name} ({role})
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Substitute on
+            <select
+              aria-label="Player to substitute on"
+              value={selectedIncoming ?? ""}
+              onChange={(event) => setSubIn(event.target.value)}
+            >
+              {lineups.A.substitutes.map((player) => (
+                <option key={player.number} value={player.number}>
+                  {player.number} · {player.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            onClick={makeManualSubstitution}
+            disabled={!selectedOutgoing || !selectedIncoming}
+          >
+            Make Manual Sub
+          </button>
+          {substitutionError ? (
+            <p className="ngwu-match-management-error" role="alert">
+              {substitutionError}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
       <div className="ngwu-direct-game-stage">
         {session ? (
           <>
             <PhaserPitch
+              key={gameMode}
               teamLabel="Team A"
               controlIntent={controlIntent}
               playerNumber={TEAM_A_ROSTER[0].number}
               playerTeam="A"
               isPaused={isPortrait}
+              mode={gameMode}
+              lineups={gameMode === "match" ? lineups : undefined}
+              initialKickoffTeam={kickoffTeam}
+              isMatchFinished={isMatchFinished}
+              onMatchStateChange={setMatchState}
             />
-            {!isPortrait ? (
+            {!isPortrait &&
+            (gameMode === "training" || !isMatchFinished) ? (
               <LocalControls
                 intent={controlIntent}
                 onIntentChange={setControlIntent}
+                passLabel={
+                  gameMode === "match" &&
+                  matchState.phase === "restartPending"
+                    ? "Restart"
+                    : "Pass"
+                }
               />
             ) : null}
           </>
@@ -137,8 +302,9 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
       </div>
 
       <p className="ngwu-direct-game-footnote">
-        Local training is active. Match scoring, restarts, and online play are not
-        enabled.
+        {gameMode === "match"
+          ? "Local 4v4 · 3 outfield and one feet-only goalkeeper · elapsed clock only; match duration is undecided."
+          : "Local training is active. Use Start 4v4 Match to play with score, restarts, lineups, and manual substitutions."}
       </p>
 
       {isPortrait ? (
@@ -155,7 +321,7 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
             <p className="ngwu-dashboard-kicker">READY WHEN YOU ARE</p>
             <h1 id="ngwu-orientation-title">Rotate to landscape</h1>
             <p>
-              NGWU FC training is landscape-first.
+              NGWU FC {gameMode === "match" ? "matches" : "training"} are landscape-first.
               <br />
               Rotate your phone to continue.
               <br />

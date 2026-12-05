@@ -13,6 +13,12 @@ export interface Vector2 {
 export interface FootballActor {
   readonly id: string;
   readonly teamId: string;
+  readonly role?:
+    | "goalkeeper"
+    | "outfield"
+    | "defender"
+    | "midfielder"
+    | "forward";
   readonly x: number;
   readonly y: number;
   readonly radius: number;

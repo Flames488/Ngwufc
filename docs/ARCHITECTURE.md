@@ -14,7 +14,7 @@
   - Minimal Node HTTP server (`server/src/app.ts`) exposing `GET /health` and JSON `404` responses, verified by `server/src/app.test.ts`.
 - **Stage 2:**
   - Mobile-first and desktop-responsive React shell (`client/src/App.tsx`, `client/src/index.css`) using NGWU FC's black, forest-green, gold, and warm-white palette, original stadium artwork, and official club crest.
-  - Hash-synced navigation across Home, Local Match Setup Preview, Private 1v1 Lobby Preview, the 14-Player Roster, and Match Info. Route changes update document metadata and focus/announce the main content; unbuilt gameplay and online play are labeled as previews.
+  - Hash-synced navigation across Home, the guest game dashboard, training/local 4v4 gameplay, the private 1v1 lobby preview, the 14-player roster, and Match Info. Route changes update document metadata and focus/announce the main content; online play remains labeled as a preview.
   - PWA manifest with a correctly sized square crest icon and a service worker that caches the app shell and same-origin static assets for offline revisits. No public deployment origin or canonical URL has been selected.
   - Essential behavior is verified by `client/src/App.test.tsx` and `client/src/data/roster.test.ts`; real-device visual review remains deferred to a consolidated review.
 - **Stage 3:**
@@ -22,34 +22,32 @@
   - Strict request-shape validation, JSON parsing, a 16 KiB request-body limit, and a per-IP fixed-window limiter (120 requests/minute, 429 with `Retry-After`) protect the HTTP boundary.
   - Async `SessionStore` and `RoomStore` interfaces have in-memory `Map` adapters. The room store is a data foundation only; room creation, matchmaking, and lifecycle rules remain deferred.
   - Server unit/integration tests cover session creation, invalid and oversized requests, rate limiting, and in-memory store behavior. Load testing has not been run.
-- **Stage 4:**
-  - The client includes Phaser 3 and a React-owned pitch mount in `client/src/components/game/PhaserPitch.tsx`.
-  - The pitch uses a neutral 960x540 responsive field shell with Phaser `FIT` scaling and WebGL/Canvas auto-selection.
-  - Game instances are destroyed on React unmount and are not mounted in jsdom test environments.
-  - The component is visual-only: no players, ball simulation, formation, AI, match clock, scoring, or hardcoded match rules are implemented.
-- **Stage 5:**
-  - Local keyboard and touch controls emit a pure `LocalControlIntent` for movement and momentary action state.
-  - The pitch shell moves only a neutral control marker; no player, ball, physics, or match action is active.
-- **Stage 6:**
-  - Local player movement is represented by a testable pure entity state and normalized frame-delta stepping.
-  - Diagonal movement is normalized and pitch-boundary collision clamps the entity inside the field.
-  - The Phaser scene renders one controllable player with procedural idle/running animation; teammate AI, ball possession, and match entities remain deferred.
+### Implemented and Tested (Stages 4–6)
+- **Stage 4:** The React-owned Phaser pitch uses a responsive 960x540 field with `FIT` scaling and WebGL/Canvas selection; game instances are destroyed on unmount and skipped in jsdom.
+- **Stage 5:** Keyboard and touch controls emit the shared `LocalControlIntent` interface for movement and momentary actions.
+- **Stage 6:** Player motion uses a pure entity state, normalized frame-delta stepping, normalized diagonal movement, collision handling, and pitch-boundary clamping. The Phaser scene uses roster-specific sprites with idle/running animation; training includes controllable players and AI actors, while local match mode renders the selected 4v4 lineups.
 
 ### Implemented and Tested (Stage 7)
 - **Stage 7:**
   - `client/src/game/footballEngine.ts` is a Phaser-independent deterministic simulation core for ball acceleration, speed-limited movement, friction, possession, receiving/interceptions, directional pass/shot actions, tackles, and boundary/goal-mouth detection.
   - Simulation uses bounded substeps for stable local collision pickup. Keyboard and touch action intents share the same engine interface; action edges prevent repeated kicks while a control is held.
-  - `PhaserPitch.tsx` renders a ball, two controllable home players, a stationary opposing practice player, provisional goal mouths, and event/possession feedback. Goal/out events stop the ball but do not score or restart.
-  - Goal-mouth geometry and field dimensions are visual prototypes, not confirmed rules. Match score, kickoffs/restarts, fouls, clock, and authoritative online play are not implemented.
+  - Training mode retains its small practice group. Match mode uses the same engine with eight roster-based actors and shared pitch geometry.
+  - Goal-mouth geometry remains a prototype; authoritative online play is not implemented.
 
 ### Implemented and Tested (Stage 8)
 - **Stage 8:**
   - `client/src/game/footballAI.ts` provides deterministic support positioning, defensive cover, opponent pursuit/pressure, AI tackles/shots, and possession-based control selection.
-  - `PhaserPitch.tsx` steps the non-controlled teammate and practice opponent through the existing bounded player movement/collision path; the game engine accepts per-actor AI actions with edge-triggered action handling.
-  - The current scene still contains only two home actors and one opposing practice actor. AI passing, full lineups/formations, and a complete match against AI are not implemented; no final player count or formation is implied.
+  - In 4v4 mode, an outfield defender presses while teammates cover space; goalkeeper AI tracks danger near its goal. Movement uses the bounded player collision path.
+  - AI passing and advanced tactical play are not implemented.
+
+### Implemented and Tested (Stage 9)
+- **Stage 9:**
+  - `client/src/game/matchRules.ts` handles score changes, goal kickoffs, sideline kick-ins, corners, and goal kicks. The elapsed clock has no automatic full-time limit because match duration and period decisions are deferred.
+  - `client/src/game/teamManagement.ts` selects four starters from each seven-player roster, assigns one goalkeeper plus a flexible 1-1-1 outfield shape, supports manual lineup changes, and allows unlimited manual rolling substitutions only during stoppages.
+  - Guest gameplay offers a local 4v4 match without removing training. Team A can make manual substitutions at kickoff and subsequent stoppages; Team B gets a fair starting lineup and is never automatically substituted.
+  - Goalkeepers use their feet. Fouls and penalties are disabled in this prototype; player-contact foul triggers remain for playtesting.
 
 ### Planned / Not Yet Implemented or Tested
-- **Stage 9:** Match rules and team management; owner decisions on unresolved rules remain required.
 - **Stage 10:** Install and integrate `socket.io` and `socket.io-client` for authoritative private 1v1 online rooms.
 - **Persistence (Deferred):** Supabase is deferred until MVP gameplay and persistence requirements justify it.
 - **Load & concurrency verification:** Supporting 100+ concurrent users is an architectural requirement and target; it has **not** yet been load-tested in Stage 1.
@@ -83,12 +81,8 @@ NGWU FC's MVP must support **at least 100 concurrent users reliably**, including
 ### Deferred Infrastructure (Do Not Introduce Prematurely)
 - Do **not** add Redis, Kubernetes, microservices, message queues, or Supabase before the active stage justifies them.
 
-## 4. Undecided Football Rules (Do Not Hard-Code)
+## 4. Current Match Rules and Open Decisions
 
-The following rules remain open for owner confirmation and playtesting:
-1. Final on-pitch player count and exact formation (4-a-side / 3 outfield + 1 GK is only a working concept).
-2. Match duration, halves/periods, and stoppage time.
-3. Substitution limits, timing, and whether substituted players can return.
-4. Kickoff, throw-ins/kick-ins, corners, goal kicks, fouls, and penalties.
-5. Whether goalkeeper handling is always prohibited in every game mode.
-6. Final art direction beyond the black, forest-green, gold, and warm-white brand palette.
+The owner confirmed four players per team (three outfield and one goalkeeper) and feet-only goalkeeper play. The prototype uses a flexible 1-1-1 outfield shape, unlimited manual rolling substitutions at stoppages, kick-ins, corners, goal kicks, and a kickoff after each goal. Fouls and penalties are disabled for now.
+
+Match duration, periods, and stoppage time remain deferred. The elapsed clock has no automatic full-time limit; matches end manually. Restart and substitution choices remain working concepts to revisit after playtesting.

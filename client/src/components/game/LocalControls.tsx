@@ -17,6 +17,7 @@ import {
 export interface LocalControlsProps {
   intent: LocalControlIntent;
   onIntentChange: (intent: LocalControlIntent) => void;
+  passLabel?: string;
 }
 
 function mergeMove(pressedKeys: Set<string>): LocalMoveIntent {
@@ -29,7 +30,11 @@ function mergeMove(pressedKeys: Set<string>): LocalMoveIntent {
   return normalizeMoveIntent(horizontal, vertical);
 }
 
-export function LocalControls({ intent, onIntentChange }: LocalControlsProps) {
+export function LocalControls({
+  intent,
+  onIntentChange,
+  passLabel = "Pass",
+}: LocalControlsProps) {
   const pressedKeysRef = useRef(new Set<string>());
   const activeMoveRef = useRef(intent.move);
   const intentRef = useRef(intent);
@@ -160,13 +165,13 @@ export function LocalControls({ intent, onIntentChange }: LocalControlsProps) {
       </div>
       <div className="ngwu-control-actions" role="group" aria-label="Action controls">
         <button type="button" onClick={() => triggerAction("switch")}>Switch</button>
-        <button type="button" onClick={() => triggerAction("pass")}>Pass</button>
+        <button type="button" onClick={() => triggerAction("pass")}>{passLabel}</button>
         <button type="button" onClick={() => triggerAction("shoot")}>Shoot</button>
         <button type="button" onClick={() => triggerAction("tackle")}>Tackle</button>
       </div>
       <p className="ngwu-control-hint">
-        Move with WASD or arrow keys, pass with Space/P, shoot with F, tackle with E,
-        and switch with Q.
+        Move with WASD or arrow keys, {passLabel === "Pass" ? "pass" : "restart"} with
+        Space/P, shoot with F, tackle with E, and switch with Q.
       </p>
     </div>
   );

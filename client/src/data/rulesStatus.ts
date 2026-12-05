@@ -16,9 +16,9 @@ export const MATCH_RULES_OVERVIEW: readonly RuleItem[] = [
   {
     id: "goalkeeper-feet-only",
     title: "Goalkeeper Handling Policy",
-    status: "Working Concept",
+    status: "Confirmed Direction",
     summary:
-      "Current concept uses feet-only play where any eligible player may be selected in goal. Final rule across all modes awaits owner confirmation.",
+      "Goalkeepers play with their feet only. Any eligible rostered player may be selected in goal.",
   },
   {
     id: "pitch-and-goals",
@@ -29,31 +29,31 @@ export const MATCH_RULES_OVERVIEW: readonly RuleItem[] = [
   },
   {
     id: "on-pitch-count",
-    title: "Final On-Pitch Player Count & Formation",
-    status: "Undecided (Open)",
+    title: "4v4 On-Pitch Count & Formation",
+    status: "Confirmed Direction",
     summary:
-      "4 players per side (3 outfield + 1 goalkeeper) is a working design assumption only. Exact count and lineup split will not be locked until confirmed.",
+      "Four players per side is confirmed: three outfield players and one goalkeeper. The local match uses a flexible 1-1-1 outfield shape; player roles are assigned per match, never permanently.",
   },
   {
     id: "match-duration",
     title: "Match Duration, Halves & Stoppage Time",
     status: "Undecided (Open)",
     summary:
-      "Match length, number of periods, and stoppage-time rules remain open for playtesting and owner approval.",
+      "The match displays elapsed time and can be ended manually. Periods, target duration, and stoppage time remain open; no automatic full-time limit is applied.",
   },
   {
     id: "substitutions",
-    title: "Substitution Limits & Return Policy",
-    status: "Undecided (Open)",
+    title: "Manual Rolling Substitutions",
+    status: "Working Concept",
     summary:
-      "Substitution limits, timing windows, and whether substituted players may re-enter remain undecided.",
+      "Substitutions are always manual, available only during kickoff or another restart stoppage, unlimited, and rolling: substituted players return to the bench and may re-enter.",
   },
   {
     id: "restarts-fouls",
     title: "Kickoff, Restarts, Fouls & Penalties",
-    status: "Undecided (Open)",
+    status: "Working Concept",
     summary:
-      "Kickoff, throw-ins/kick-ins, corners, goal kicks, fouls, and penalty procedures remain open before Stage 9 implementation.",
+      "Kickoffs follow goals; sidelines use kick-ins; end-line exits award corners when a defender touched last and goal kicks otherwise. Fouls and penalties are disabled in this prototype pending playtesting.",
   },
 ];
 
@@ -68,7 +68,7 @@ export const HOME_FEATURES: readonly FeatureHighlight[] = [
   {
     id: "fast-paced",
     title: "Small-Sided Football",
-    description: "A mobile-first community football game is in development.",
+    description: "Play the local 4v4 match as a guest, with no account required.",
     icon: "bolt",
   },
   {
@@ -86,7 +86,7 @@ export const HOME_FEATURES: readonly FeatureHighlight[] = [
   {
     id: "play-anywhere",
     title: "Mobile-First Design",
-    description: "Move a player with touch controls; full match actions are planned for later stages.",
+    description: "Use keyboard or touch controls for local training and 4v4 gameplay.",
     icon: "phone",
   },
 ];

@@ -21,7 +21,9 @@ describe("NGWU FC guest-first public and game navigation", () => {
     expect(screen.getByText("Football starts here")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: /NGWU FC/i })).toBeTruthy();
     expect(screen.getByText("One team. One dream.")).toBeTruthy();
-    expect(screen.getByText(/Enter NGWU FC as a guest/i)).toBeTruthy();
+    expect(
+      screen.getByText(/Enter as a guest, train your players, or start a local 4v4 match/i)
+    ).toBeTruthy();
 
     const hero = screen.getByRole("region", { name: "NGWU FC Hero" });
     expect(within(hero).getByRole("button", { name: /^Play Now$/i })).toBeTruthy();
@@ -46,6 +48,8 @@ describe("NGWU FC guest-first public and game navigation", () => {
     expect(screen.getByRole("status").textContent).toMatch(/Loading your game/i);
     expect(await screen.findByRole("heading", { level: 1, name: "Welcome to NGWU FC" })).toBeTruthy();
     expect(screen.getByText("Guest play is active")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Local 4v4 Match" })).toBeTruthy();
+    expect(screen.getAllByText(/Match duration remains undecided/).length).toBeGreaterThan(0);
 
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
@@ -68,6 +72,70 @@ describe("NGWU FC guest-first public and game navigation", () => {
       "http://localhost:3001/api/v1/sessions",
       expect.objectContaining({ method: "POST" })
     );
+  }, 15_000);
+
+  it("starts a 4v4 match and supports manual lineup changes at kickoff", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 201,
+        json: async () => ({
+          session: { id: "session-4v4", createdAt: 1234 },
+        }),
+      })
+    );
+    render(<App />);
+    fireEvent.click(
+      within(screen.getByRole("region", { name: "NGWU FC Hero" })).getByRole(
+        "button",
+        { name: /^Play Now$/i }
+      )
+    );
+    expect(await screen.findByRole("heading", {
+      level: 1,
+      name: "Welcome to NGWU FC",
+    })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Play as Guest" }));
+    expect(await screen.findByRole("heading", {
+      level: 1,
+      name: "Training Ground",
+    })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Start 4v4 Match" }));
+    expect(await screen.findByRole("heading", {
+      level: 1,
+      name: "Local 4v4 Match",
+    })).toBeTruthy();
+    expect(screen.getByRole("img", {
+      name: "NGWU FC local 4v4 match for Team A",
+    })).toBeTruthy();
+    expect(screen.getByText(/elapsed clock only; match duration is undecided/i))
+      .toBeTruthy();
+    expect(screen.getByRole("button", { name: "Restart" })).toBeTruthy();
+
+    const outgoing = screen.getByLabelText("Player to substitute off") as HTMLSelectElement;
+    const incoming = screen.getByLabelText("Player to substitute on") as HTMLSelectElement;
+    const outgoingNumber = outgoing.options[0].value;
+    const incomingNumber = incoming.options[0].value;
+    fireEvent.click(screen.getByRole("button", { name: "Make Manual Sub" }));
+    const updatedOutgoing = screen.getByLabelText(
+      "Player to substitute off"
+    ) as HTMLSelectElement;
+    const updatedIncoming = screen.getByLabelText(
+      "Player to substitute on"
+    ) as HTMLSelectElement;
+
+    expect(
+      Array.from(updatedOutgoing.options).some(
+        (option) => option.value === incomingNumber
+      )
+    ).toBe(true);
+    expect(
+      Array.from(updatedIncoming.options).some(
+        (option) => option.value === outgoingNumber
+      )
+    ).toBe(true);
   }, 15_000);
 
   it("blocks training in portrait and resumes the same game view in landscape", async () => {
@@ -194,7 +262,7 @@ describe("NGWU FC guest-first public and game navigation", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: /Match Rules & Undecided Decisions/i })
     ).toBeTruthy();
-    expect(screen.getAllByText("Undecided (Open)").length).toBeGreaterThanOrEqual(4);
+    expect(screen.getAllByText("Undecided (Open)").length).toBeGreaterThanOrEqual(1);
   });
 
   it("supports the public drawer, game navigation and mobile bottom navigation", async () => {

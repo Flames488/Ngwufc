@@ -69,8 +69,8 @@ export function HomePage({ onNavigate }: HomePageProps) {
             </p>
 
             <p className="ngwu-hero-description">
-              Enter NGWU FC as a guest. Train movement, ball control, and basic
-              football AI; full matches and online modes are still in development.
+              Enter as a guest, train your players, or start a local 4v4 match.
+              Online matches and tournaments are still in development.
             </p>
 
             <div className="ngwu-hero-ctas">
@@ -119,7 +119,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 {
                   id: "modes",
                   title: "More Modes Ahead",
-                  description: "Full matches and online play are still in development.",
+                  description: "Local 4v4 is playable now; online matches and tournaments are coming later.",
                   icon: "trophy" as const,
                 },
                 {
@@ -147,8 +147,8 @@ export function HomePage({ onNavigate }: HomePageProps) {
               <span className="ngwu-dashboard-kicker">STEP INTO THE GAME</span>
               <h2 className="ngwu-section-title">Your next match starts here</h2>
               <p className="ngwu-section-subtitle">
-                Explore the training preview today. Match modes unlock as their
-                gameplay systems are completed.
+                Start in training or enter a local 4v4 match today. Online and
+                tournament modes will arrive as their systems are completed.
               </p>
             </div>
           </div>
@@ -159,8 +159,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 <h3 className="ngwu-hub-card-title">Player-control training</h3>
                 <p className="ngwu-hub-card-copy">
                   Practise movement, passing, shooting, and tackling with keyboard
-                  or touch. Basic teammate and opponent AI are active; this is not
-                  yet a complete match.
+                  or touch. Start a separate local 4v4 match from the game dashboard.
                 </p>
               </div>
               <Button
@@ -174,10 +173,11 @@ export function HomePage({ onNavigate }: HomePageProps) {
             </Card>
             <Card className="ngwu-hub-card">
               <div className="ngwu-hub-card-body">
-                <Badge tone="open">In development</Badge>
-                <h3 className="ngwu-hub-card-title">Quick Match</h3>
+                <Badge tone="forest">Playable now</Badge>
+                <h3 className="ngwu-hub-card-title">Local 4v4 Match</h3>
                 <p className="ngwu-hub-card-copy">
-                  Ball control, goals, match rules, and results are not available yet.
+                  Play with score tracking, kickoffs, restart stoppages, and manual
+                  substitutions. Match duration remains undecided.
                 </p>
               </div>
             </Card>
@@ -201,7 +201,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
           <p className="ngwu-section-subtitle">
             NGWU FC is an original football gaming experience. The game opens in
             guest mode so players can enter without creating an account. Cloud saves,
-            rewards, and full matches will only appear when their systems are ready.
+            rewards, and online matches will only appear when their systems are ready.
           </p>
         </div>
       </section>

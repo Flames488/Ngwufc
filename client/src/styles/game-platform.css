@@ -1140,7 +1140,23 @@
   white-space: nowrap;
 }
 
+.ngwu-match-score {
+  color: var(--ngwu-gold-bright);
+  font-size: 0.72rem;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.ngwu-direct-game-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .ngwu-direct-game-leave,
+.ngwu-direct-game-actions button,
+.ngwu-match-management button,
 .ngwu-orientation-card button,
 .ngwu-direct-game-message button {
   min-height: 2.45rem;
@@ -1155,6 +1171,71 @@
   font-weight: 750;
 }
 
+.ngwu-match-management {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) repeat(2, minmax(8rem, 12rem)) auto;
+  align-items: end;
+  gap: 0.55rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid rgba(220, 184, 82, 0.24);
+  border-radius: 0.75rem;
+  background: rgba(15, 25, 19, 0.9);
+}
+
+.ngwu-match-management-copy {
+  display: grid;
+  gap: 0.2rem;
+  align-self: center;
+}
+
+.ngwu-match-management-copy strong {
+  color: var(--ngwu-gold-bright);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.ngwu-match-management-copy span,
+.ngwu-match-management-error {
+  margin: 0;
+  color: rgba(246, 244, 236, 0.72);
+  font-size: 0.66rem;
+  line-height: 1.35;
+}
+
+.ngwu-match-management label {
+  display: grid;
+  gap: 0.2rem;
+  color: rgba(246, 244, 236, 0.68);
+  font-size: 0.64rem;
+  font-weight: 700;
+}
+
+.ngwu-match-management select {
+  min-width: 0;
+  min-height: 2.35rem;
+  padding: 0.35rem;
+  border: 1px solid rgba(220, 184, 82, 0.32);
+  border-radius: 0.5rem;
+  color: var(--ngwu-warm-white);
+  background: #101914;
+  font: inherit;
+  font-size: 0.68rem;
+}
+
+.ngwu-match-management button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.ngwu-match-management-error {
+  grid-column: 1 / -1;
+  color: #ffb6a8;
+}
+
+.ngwu-direct-game--match {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+
 .ngwu-direct-game-stage {
   position: relative;
   display: grid;
@@ -1167,6 +1248,10 @@
   width: min(calc(100% - 13rem), calc((100dvh - 5rem) * 16 / 9));
   max-width: 1200px;
   margin: 0;
+}
+
+.ngwu-direct-game--match .ngwu-direct-game-stage > .ngwu-pitch-preview {
+  width: min(calc(100% - 13rem), calc((100dvh - 9rem) * 16 / 9));
 }
 
 .ngwu-direct-game-stage .ngwu-pitch-canvas {
@@ -1323,6 +1408,24 @@
     width: min(calc(100% - 12rem), calc((100dvh - 3rem) * 16 / 9));
   }
 
+  .ngwu-direct-game--match .ngwu-direct-game-stage > .ngwu-pitch-preview {
+    width: min(calc(100% - 12rem), calc((100dvh - 7rem) * 16 / 9));
+  }
+
+  .ngwu-match-management {
+    gap: 0.3rem;
+    padding: 0.3rem 0.4rem;
+  }
+
+  .ngwu-match-management-copy span {
+    display: none;
+  }
+
+  .ngwu-match-management select,
+  .ngwu-match-management button {
+    min-height: 2rem;
+  }
+
   .ngwu-direct-game-stage .ngwu-control-dpad,
   .ngwu-direct-game-stage .ngwu-control-actions {
     bottom: 0.3rem;
@@ -1334,8 +1437,25 @@
     display: none;
   }
 
+  .ngwu-match-management {
+    grid-template-columns: minmax(6rem, 1fr) repeat(2, minmax(5rem, 8rem)) auto;
+  }
+
+  .ngwu-match-score {
+    font-size: 0.6rem;
+  }
+
+  .ngwu-direct-game-actions button {
+    padding-inline: 0.5rem;
+    font-size: 0.65rem;
+  }
+
   .ngwu-direct-game-stage > .ngwu-pitch-preview {
     width: min(calc(100% - 11rem), calc((100dvh - 3rem) * 16 / 9));
+  }
+
+  .ngwu-direct-game--match .ngwu-direct-game-stage > .ngwu-pitch-preview {
+    width: min(calc(100% - 11rem), calc((100dvh - 7rem) * 16 / 9));
   }
 }
 

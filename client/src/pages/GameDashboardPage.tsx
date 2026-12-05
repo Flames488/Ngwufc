@@ -16,10 +16,10 @@ interface GameDashboardPageProps {
 
 const GAME_MODES = [
   {
-    name: "Quick Match",
+    name: "Local 4v4 Match",
     description:
-      "Jump into a full match experience once the match rules, scoring, and complete match flow are ready.",
-    status: "In development",
+      "Play as a guest with four players per side, score tracking, and restart stoppages. Match duration remains undecided.",
+    status: "Playable now",
     number: "02",
   },
   {
@@ -87,8 +87,8 @@ export function GameDashboardPage({ onNavigate }: GameDashboardPageProps) {
             <span>No account required</span>
           </div>
           <div className="ngwu-dashboard-hero-footnote">
-            <span>STAGE 7</span>
-            <span>LOCAL GAMEPLAY PREVIEW</span>
+            <span>STAGE 9</span>
+            <span>TRAINING + LOCAL 4V4</span>
             <span>KEYBOARD + TOUCH</span>
           </div>
         </div>
@@ -163,13 +163,24 @@ export function GameDashboardPage({ onNavigate }: GameDashboardPageProps) {
               </div>
               <h3>{mode.name}</h3>
               <p>{mode.description}</p>
-              <button
-                type="button"
-                className="ngwu-dashboard-disabled-action"
-                disabled
-              >
-                Not available yet
-              </button>
+              {mode.status === "Playable now" ? (
+                <Button
+                  variant="secondary"
+                  fullWidth
+                  rightIcon={<ChevronRightIcon width={17} height={17} />}
+                  onClick={() => onNavigate("play")}
+                >
+                  Enter Game
+                </Button>
+              ) : (
+                <button
+                  type="button"
+                  className="ngwu-dashboard-disabled-action"
+                  disabled
+                >
+                  Not available yet
+                </button>
+              )}
             </Card>
           ))}
         </div>
@@ -200,10 +211,9 @@ export function GameDashboardPage({ onNavigate }: GameDashboardPageProps) {
             <Badge tone="gold">Latest</Badge>
           </div>
           <p>
-            Stage 7 ball mechanics and the Stage 8 AI prototype are active, including
-            teammate support, opponent pressure, and possession-based player switching.
-            Scoring, restarts, full team lineups, confirmed rules, and online multiplayer
-            are still being developed.
+            Local 4v4 play includes score tracking, kickoffs, restart stoppages,
+            roster-based lineups, and manual substitutions. Match duration remains
+            undecided; online multiplayer is still in development.
           </p>
         </Card>
       </section>

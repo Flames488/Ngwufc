@@ -20,17 +20,17 @@ export const ROUTE_METADATA: Record<AppRoute, { title: string; description: stri
   home: {
     title: "NGWU FC | Football Starts Here",
     description:
-      "Enter NGWU FC, a guest-first football game. Explore the current player-control training preview and upcoming game modes.",
+      "Enter NGWU FC as a guest to play training or a local 4v4 football match. Online modes are in development.",
   },
   game: {
     title: "NGWU FC | Game Home",
     description:
-      "Welcome to NGWU FC. Play the current control-training preview as a guest, with no account required.",
+      "Welcome to NGWU FC. Play training or start a local 4v4 match as a guest, with no account required.",
   },
   play: {
     title: "Training Ground | NGWU FC",
     description:
-      "Play NGWU FC's local training experience as a guest. No account is required.",
+      "Play NGWU FC's local training experience or a local 4v4 match as a guest. No account is required.",
   },
   join: {
     title: "Private Match Lobby Preview | NGWU FC",
