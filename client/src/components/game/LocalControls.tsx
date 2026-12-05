@@ -1,4 +1,9 @@
-import { useCallback, useEffect, useRef, type PointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  type PointerEvent,
+} from "react";
 import {
   actionIntentFromKey,
   IDLE_CONTROL_INTENT,
@@ -27,7 +32,9 @@ function mergeMove(pressedKeys: Set<string>): LocalMoveIntent {
 export function LocalControls({ intent, onIntentChange }: LocalControlsProps) {
   const pressedKeysRef = useRef(new Set<string>());
   const activeMoveRef = useRef(intent.move);
+  const intentRef = useRef(intent);
   const actionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  intentRef.current = intent;
 
   const triggerAction = useCallback(
     (action: keyof LocalActionIntent) => {
@@ -57,7 +64,7 @@ export function LocalControls({ intent, onIntentChange }: LocalControlsProps) {
       activeMoveRef.current = mergeMove(pressedKeysRef.current);
       onIntentChange({
         move: activeMoveRef.current,
-        action: intent.action,
+        action: intentRef.current.action,
       });
     };
 
@@ -111,7 +118,7 @@ export function LocalControls({ intent, onIntentChange }: LocalControlsProps) {
       window.removeEventListener("blur", clearInput);
       if (actionTimerRef.current) clearTimeout(actionTimerRef.current);
     };
-  }, [intent.action, onIntentChange, triggerAction]);
+  }, [onIntentChange, triggerAction]);
 
   const setTouchMove = (move: LocalMoveIntent) => {
     pressedKeysRef.current.clear();

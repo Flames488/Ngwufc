@@ -35,8 +35,15 @@
   - Diagonal movement is normalized and pitch-boundary collision clamps the entity inside the field.
   - The Phaser scene renders one controllable player with procedural idle/running animation; teammate AI, ball possession, and match entities remain deferred.
 
+### Implemented and Tested (Stage 7)
+- **Stage 7:**
+  - `client/src/game/footballEngine.ts` is a Phaser-independent deterministic simulation core for ball acceleration, speed-limited movement, friction, possession, receiving/interceptions, directional pass/shot actions, tackles, and boundary/goal-mouth detection.
+  - Simulation uses bounded substeps for stable local collision pickup. Keyboard and touch action intents share the same engine interface; action edges prevent repeated kicks while a control is held.
+  - `PhaserPitch.tsx` renders a ball, two controllable home players, a stationary opposing practice player, provisional goal mouths, and event/possession feedback. Goal/out events stop the ball but do not score or restart.
+  - Goal-mouth geometry and field dimensions are visual prototypes, not confirmed rules. Match score, kickoffs/restarts, fouls, clock, and authoritative online play are not implemented.
+
 ### Planned / Not Yet Implemented or Tested
-- **Stages 7–9:** Ball physics, football mechanics, AI, and match rules (pure deterministic simulation isolated from rendering and transport).
+- **Stages 8–9:** Football AI and match rules (pure deterministic simulation isolated from rendering and transport).
 - **Stage 10:** Install and integrate `socket.io` and `socket.io-client` for authoritative private 1v1 online rooms.
 - **Persistence (Deferred):** Supabase is deferred until MVP gameplay and persistence requirements justify it.
 - **Load & concurrency verification:** Supporting 100+ concurrent users is an architectural requirement and target; it has **not** yet been load-tested in Stage 1.

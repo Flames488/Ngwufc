@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { IDLE_CONTROL_INTENT } from "../../game/input";
+import { useState } from "react";
+import { IDLE_CONTROL_INTENT, type LocalControlIntent } from "../../game/input";
 import { LocalControls } from "./LocalControls";
 
 afterEach(cleanup);
@@ -70,5 +71,38 @@ describe("local keyboard and touch controls", () => {
       move: IDLE_CONTROL_INTENT.move,
       action: { ...IDLE_CONTROL_INTENT.action, pass: true },
     });
+  });
+
+  it("releases button actions after the parent reflects the active intent", () => {
+    function ControlledControls() {
+      const [intent, setIntent] =
+        useState<LocalControlIntent>(IDLE_CONTROL_INTENT);
+      return (
+        <>
+          <output>{intent.action.pass ? "pass-active" : "idle"}</output>
+          <LocalControls intent={intent} onIntentChange={setIntent} />
+        </>
+      );
+    }
+
+    vi.useFakeTimers();
+    try {
+      render(<ControlledControls />);
+      fireEvent.click(screen.getByRole("button", { name: "Pass" }));
+      expect(screen.getByText("pass-active")).toBeTruthy();
+
+      act(() => {
+        vi.advanceTimersByTime(240);
+      });
+      expect(screen.getByText("idle")).toBeTruthy();
+
+      fireEvent.click(screen.getByRole("button", { name: "Pass" }));
+      expect(screen.getByText("pass-active")).toBeTruthy();
+      act(() => {
+        vi.advanceTimersByTime(240);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

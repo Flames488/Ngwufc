@@ -67,7 +67,7 @@ describe("NGWU FC guest-first public and game navigation", () => {
     vi.stubGlobal("fetch", fetchMock);
     fireEvent.click(screen.getByRole("button", { name: "Preview Team B Setup" }));
     expect(await screen.findByRole("img", {
-      name: "NGWU FC top-down player control preview for Team B",
+      name: "NGWU FC local football gameplay preview for Team B",
     })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Move up" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pass" })).toBeTruthy();

@@ -44,7 +44,7 @@ export function PlayLobbyPage({ onNavigate }: PlayLobbyPageProps) {
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
     preview.scrollIntoView({
       behavior: prefersReducedMotion ? "auto" : "smooth",
-      block: "center",
+      block: "start",
     });
   }, [kickoffPreviewOpen]);
 
@@ -80,13 +80,13 @@ export function PlayLobbyPage({ onNavigate }: PlayLobbyPageProps) {
           <div className="ngwu-stack">
             <div className="ngwu-badge-row">
               <Badge tone="gold">Local Match Setup</Badge>
-              <Badge tone="open">Stage 6 Player Preview</Badge>
+              <Badge tone="open">Stage 7 Gameplay Preview</Badge>
             </div>
             <h1 className="ngwu-page-title">Play Now — Local Match Setup</h1>
             <p className="ngwu-page-lead">
-              Preview the planned local-match setup on phones and desktop. Team
-              selection uses the official 14-player club allocation. The pitch now
-              supports player movement; the full match and AI remain future milestones.
+              Enter the local gameplay preview with the official 14-player club
+              allocation. Move, pass, shoot, tackle, and switch between controlled
+              teammates; automated opposition and match rules remain future milestones.
             </p>
           </div>
           <ClubCrest size="md" decorative />
@@ -191,7 +191,8 @@ export function PlayLobbyPage({ onNavigate }: PlayLobbyPageProps) {
             <h2 className="ngwu-card-title">Kickoff Readiness</h2>
             <p className="ngwu-card-subtitle">
               Move the active player using the keyboard or touch controls below.
-              Ball physics, teammates, AI, and match simulation are later milestones.
+              Ball interactions are playable; automated teammate/opponent behavior
+              and confirmed match rules are still future milestones.
             </p>
             <div className="ngwu-action-row">
               <Button
@@ -219,11 +220,12 @@ export function PlayLobbyPage({ onNavigate }: PlayLobbyPageProps) {
             {kickoffPreviewOpen ? (
               <>
                 <div className="ngwu-status-banner" role="status">
-                  <strong>Player Control Preview:</strong> Team {selectedTeam} is selected.
-                  Server session {sessionId?.slice(0, 8)} is ready.
-                  Movement is active; ball and match simulation are not.
+                  <strong>Gameplay Preview:</strong> Team {selectedTeam} is selected.
+                  Server session {sessionId?.slice(0, 8)} is ready. Local ball
+                  interactions are active; goal detection does not award a score or
+                  restart play automatically.
                 </div>
-                <div ref={previewRef}>
+                <div ref={previewRef} style={{ scrollMarginTop: "6rem" }}>
                   <PhaserPitch
                     teamLabel={`Team ${selectedTeam}`}
                     controlIntent={controlIntent}
