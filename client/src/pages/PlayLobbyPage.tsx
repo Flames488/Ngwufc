@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { TEAM_A_ROSTER, TEAM_B_ROSTER, type TeamSide } from "../data/roster";
 import { type AppRoute } from "../types/navigation";
 import { Badge } from "../components/ui/Badge";
@@ -17,6 +17,7 @@ export interface PlayLobbyPageProps {
 }
 
 export function PlayLobbyPage({ onNavigate }: PlayLobbyPageProps) {
+  const previewRef = useRef<HTMLDivElement>(null);
   const [selectedTeam, setSelectedTeam] = useState<TeamSide>("A");
   const [kickoffPreviewOpen, setKickoffPreviewOpen] = useState(false);
   const [controlIntent, setControlIntent] = useState<LocalControlIntent>(
@@ -27,6 +28,25 @@ export function PlayLobbyPage({ onNavigate }: PlayLobbyPageProps) {
   const [sessionError, setSessionError] = useState<string | null>(null);
 
   const selectedRoster = selectedTeam === "A" ? TEAM_A_ROSTER : TEAM_B_ROSTER;
+
+  useEffect(() => {
+    if (!kickoffPreviewOpen) return;
+
+    const preview = previewRef.current;
+    if (
+      typeof preview?.scrollIntoView !== "function" ||
+      navigator.userAgent.toLowerCase().includes("jsdom")
+    ) {
+      return;
+    }
+
+    const prefersReducedMotion =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+    preview.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "center",
+    });
+  }, [kickoffPreviewOpen]);
 
   const handleKickoffPreview = async () => {
     if (kickoffPreviewOpen) {
@@ -203,16 +223,18 @@ export function PlayLobbyPage({ onNavigate }: PlayLobbyPageProps) {
                   Server session {sessionId?.slice(0, 8)} is ready.
                   Movement is active; ball and match simulation are not.
                 </div>
-                <PhaserPitch
-                  teamLabel={`Team ${selectedTeam}`}
-                  controlIntent={controlIntent}
-                  playerNumber={selectedRoster[0].number}
-                  playerTeam={selectedTeam}
-                />
-                <LocalControls
-                  intent={controlIntent}
-                  onIntentChange={setControlIntent}
-                />
+                <div ref={previewRef}>
+                  <PhaserPitch
+                    teamLabel={`Team ${selectedTeam}`}
+                    controlIntent={controlIntent}
+                    playerNumber={selectedRoster[0].number}
+                    playerTeam={selectedTeam}
+                  />
+                  <LocalControls
+                    intent={controlIntent}
+                    onIntentChange={setControlIntent}
+                  />
+                </div>
               </>
             ) : null}
           </Card>

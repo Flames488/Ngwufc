@@ -1,10 +1,11 @@
 import { Footer } from "./components/layout/Footer";
 import { Header } from "./components/layout/Header";
-import { MobileBottomNav } from "./components/layout/MobileBottomNav";
+import { GameExperienceShell } from "./components/layout/GameExperienceShell";
 import { useNavigation } from "./hooks/useNavigation";
 import { type MouseEvent, useEffect, useRef } from "react";
 import { ROUTE_METADATA } from "./types/navigation";
 import { HomePage } from "./pages/HomePage";
+import { GameDashboardPage } from "./pages/GameDashboardPage";
 import { JoinMatchPage } from "./pages/JoinMatchPage";
 import { PlayLobbyPage } from "./pages/PlayLobbyPage";
 import { RosterPage } from "./pages/RosterPage";
@@ -44,6 +45,8 @@ export default function App() {
 
   const renderPage = () => {
     switch (route) {
+      case "game":
+        return <GameDashboardPage onNavigate={navigate} />;
       case "play":
         return <PlayLobbyPage onNavigate={navigate} />;
       case "join":
@@ -63,15 +66,27 @@ export default function App() {
       <a className="ngwu-skip-link" href="#main-content" onClick={skipToContent}>
         Skip to main content
       </a>
-      <Header activeRoute={route} onNavigate={navigate} />
-      <main className="ngwu-main" id="main-content" tabIndex={-1}>
-        <p className="ngwu-sr-only" aria-live="polite" aria-atomic="true">
-          {ROUTE_METADATA[route].title}
-        </p>
-        {renderPage()}
-      </main>
-      <Footer onNavigate={navigate} />
-      <MobileBottomNav activeRoute={route} onNavigate={navigate} />
+      {route === "home" ? (
+        <>
+          <Header onNavigate={navigate} />
+          <main className="ngwu-main" id="main-content" tabIndex={-1}>
+            <p className="ngwu-sr-only" aria-live="polite" aria-atomic="true">
+              {ROUTE_METADATA[route].title}
+            </p>
+            {renderPage()}
+          </main>
+          <Footer onNavigate={navigate} />
+        </>
+      ) : (
+        <GameExperienceShell activeRoute={route} onNavigate={navigate}>
+          <main className="ngwu-main ngwu-game-main" id="main-content" tabIndex={-1}>
+            <p className="ngwu-sr-only" aria-live="polite" aria-atomic="true">
+              {ROUTE_METADATA[route].title}
+            </p>
+            {renderPage()}
+          </main>
+        </GameExperienceShell>
+      )}
     </div>
   );
 }

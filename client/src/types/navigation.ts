@@ -1,4 +1,4 @@
-export type AppRoute = "home" | "play" | "join" | "roster" | "rules";
+export type AppRoute = "home" | "game" | "play" | "join" | "roster" | "rules";
 
 export interface NavItem {
   id: AppRoute;
@@ -9,6 +9,7 @@ export interface NavItem {
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { id: "home", label: "Home", shortLabel: "Home", hash: "#/" },
+  { id: "game", label: "Game Home", shortLabel: "Home", hash: "#/game" },
   { id: "play", label: "Play Now", shortLabel: "Play", hash: "#/play" },
   { id: "join", label: "Join a Match", shortLabel: "Join", hash: "#/join" },
   { id: "roster", label: "Squad Roster", shortLabel: "Squad", hash: "#/roster" },
@@ -17,9 +18,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
 
 export const ROUTE_METADATA: Record<AppRoute, { title: string; description: string }> = {
   home: {
-    title: "NGWU FC | Mobile-First Football Prototype",
+    title: "NGWU FC | Football Starts Here",
     description:
-      "Explore the NGWU FC football game prototype, official club roster, match setup previews, and undecided rules.",
+      "Enter NGWU FC, a guest-first football game. Explore the current player-control training preview and upcoming game modes.",
+  },
+  game: {
+    title: "NGWU FC | Game Home",
+    description:
+      "Welcome to NGWU FC. Play the current control-training preview as a guest, with no account required.",
   },
   play: {
     title: "Local Match Setup Preview | NGWU FC",
@@ -50,6 +56,8 @@ export function parseRouteFromHash(hash: string): AppRoute {
       return "play";
     case "join":
       return "join";
+    case "game":
+      return "game";
     case "roster":
       return "roster";
     case "rules":

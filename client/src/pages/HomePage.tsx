@@ -1,5 +1,4 @@
 import heroFootballerUrl from "../assets/hero-footballer.jpg";
-import { HOME_FEATURES } from "../data/rulesStatus";
 import { type AppRoute } from "../types/navigation";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
@@ -57,7 +56,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                   <span />
                   <span />
                 </span>
-                <span className="ngwu-eyebrow-pill">Akwuke · Enugu · Matchday</span>
+                <span className="ngwu-eyebrow-pill">Football starts here</span>
               </div>
             </div>
 
@@ -66,13 +65,12 @@ export function HomePage({ onNavigate }: HomePageProps) {
             </h1>
 
             <p className="ngwu-hero-subtitle">
-              Real Football. Pure Skill. Endless Action.
+              One team. One dream.
             </p>
 
             <p className="ngwu-hero-description">
-              Explore the official club roster, review open match rules, and preview
-              local and private match setup. Gameplay and online rooms are planned for
-              later development.
+              Enter NGWU FC as a guest. Start with the player-control training preview;
+              full matches and online modes are still in development.
             </p>
 
             <div className="ngwu-hero-ctas">
@@ -81,7 +79,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 size="lg"
                 leftIcon={<PlayIcon width={18} height={18} />}
                 rightIcon={<ChevronRightIcon width={18} height={18} />}
-                onClick={() => onNavigate("play")}
+                onClick={() => onNavigate("game")}
               >
                 Play Now
               </Button>
@@ -89,17 +87,48 @@ export function HomePage({ onNavigate }: HomePageProps) {
               <Button
                 variant="secondary"
                 size="lg"
-                leftIcon={<UsersIcon width={19} height={19} />}
-                onClick={() => onNavigate("join")}
+                leftIcon={<TrophyIcon width={19} height={19} />}
+                onClick={() =>
+                  document.getElementById("features")?.scrollIntoView({
+                    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                      ? "auto"
+                      : "smooth",
+                  })
+                }
               >
-                Join a Match
+                Explore Features
               </Button>
             </div>
           </div>
 
           <div className="ngwu-feature-strip">
             <div className="ngwu-container ngwu-feature-grid">
-              {HOME_FEATURES.map((feature) => (
+              {[
+                {
+                  id: "guest",
+                  title: "Play as a Guest",
+                  description: "No account, email, or password is needed to start.",
+                  icon: "users" as const,
+                },
+                {
+                  id: "training",
+                  title: "Training Is Ready",
+                  description: "Try player movement with keyboard or touch controls.",
+                  icon: "bolt" as const,
+                },
+                {
+                  id: "modes",
+                  title: "More Modes Ahead",
+                  description: "Full matches and online play are still in development.",
+                  icon: "trophy" as const,
+                },
+                {
+                  id: "mobile",
+                  title: "Made for Mobile",
+                  description: "A responsive game interface with touch-friendly controls.",
+                  icon: "phone" as const,
+                },
+              ].map((feature) => (
                 <div key={feature.id} className="ngwu-feature-cell">
                   {renderFeatureIcon(feature.icon)}
                   <span className="ngwu-feature-title">{feature.title}</span>
@@ -111,83 +140,79 @@ export function HomePage({ onNavigate }: HomePageProps) {
         </div>
       </section>
 
-      <section className="ngwu-section" aria-label="Club Hub">
+      <section id="features" className="ngwu-section ngwu-public-section">
         <div className="ngwu-container">
           <div className="ngwu-section-header">
             <div>
-              <h2 className="ngwu-section-title">Club Matchday Hub</h2>
+              <span className="ngwu-dashboard-kicker">STEP INTO THE GAME</span>
+              <h2 className="ngwu-section-title">Your next match starts here</h2>
               <p className="ngwu-section-subtitle">
-                Enter local match setup, private room lobbies, the 14-player club
-                squad, and open match rules.
+                Explore the training preview today. Match modes unlock as their
+                gameplay systems are completed.
               </p>
             </div>
-            <Badge tone="open">Rules Open for Confirmation</Badge>
           </div>
-
           <div className="ngwu-hub-grid">
             <Card variant="highlight" className="ngwu-hub-card">
               <div className="ngwu-hub-card-body">
-                <div>
-                  <Badge tone="gold">Local Prototype Priority</Badge>
-                </div>
-                <h3 className="ngwu-hub-card-title">Local Match Setup</h3>
+                <Badge tone="forest">Available now</Badge>
+                <h3 className="ngwu-hub-card-title">Player-control training</h3>
                 <p className="ngwu-hub-card-copy">
-                  Select Team A or Team B, preview the fair 14-player club allocation,
-                  and try the Stage 6 player movement preview.
+                  Move an NGWU FC player around the pitch using keyboard or touch.
+                  Training is a movement preview, not a complete football match.
                 </p>
               </div>
               <Button
                 variant="primary"
                 fullWidth
                 rightIcon={<ChevronRightIcon width={17} height={17} />}
-                onClick={() => onNavigate("play")}
+                onClick={() => onNavigate("game")}
               >
-                Open Match Lobby
+                Enter the Game
               </Button>
             </Card>
-
             <Card className="ngwu-hub-card">
               <div className="ngwu-hub-card-body">
-                <div>
-                  <Badge tone="forest">Private 1v1 Entry</Badge>
-                </div>
-                <h3 className="ngwu-hub-card-title">Friend Room Lobby</h3>
+                <Badge tone="open">In development</Badge>
+                <h3 className="ngwu-hub-card-title">Quick Match</h3>
                 <p className="ngwu-hub-card-copy">
-                  Preview private room code creation and room joining flows ahead of
-                  Stage 10 authoritative online synchronization.
+                  Ball control, goals, match rules, and results are not available yet.
                 </p>
               </div>
-              <Button
-                variant="secondary"
-                fullWidth
-                rightIcon={<ChevronRightIcon width={17} height={17} />}
-                onClick={() => onNavigate("join")}
-              >
-                Enter Room Lobby
-              </Button>
             </Card>
-
             <Card className="ngwu-hub-card">
               <div className="ngwu-hub-card-body">
-                <div>
-                  <Badge tone="open">14 Club Players</Badge>
-                </div>
-                <h3 className="ngwu-hub-card-title">Roster &amp; Match Info</h3>
+                <Badge tone="open">Coming later</Badge>
+                <h3 className="ngwu-hub-card-title">Friend Match</h3>
                 <p className="ngwu-hub-card-copy">
-                  Browse Team A (odd) and Team B (even) allocations with equal base
-                  ratings alongside undecided match rules.
+                  Online rooms and account-based progression have not been connected.
                 </p>
-              </div>
-              <div className="ngwu-hub-actions">
-                <Button variant="ghost" fullWidth onClick={() => onNavigate("roster")}>
-                  Squad
-                </Button>
-                <Button variant="ghost" fullWidth onClick={() => onNavigate("rules")}>
-                  Match Info
-                </Button>
               </div>
             </Card>
           </div>
+        </div>
+      </section>
+
+      <section id="about" className="ngwu-section ngwu-public-section ngwu-public-about">
+        <div className="ngwu-container">
+          <span className="ngwu-dashboard-kicker">ABOUT NGWU FC</span>
+          <h2 className="ngwu-section-title">Football, built around play.</h2>
+          <p className="ngwu-section-subtitle">
+            NGWU FC is an original football gaming experience. The game opens in
+            guest mode so players can enter without creating an account. Cloud saves,
+            rewards, and full matches will only appear when their systems are ready.
+          </p>
+        </div>
+      </section>
+
+      <section id="contact" className="ngwu-section ngwu-public-section ngwu-public-contact">
+        <div className="ngwu-container">
+          <span className="ngwu-dashboard-kicker">CONTACT</span>
+          <h2 className="ngwu-section-title">Stay in the game.</h2>
+          <p className="ngwu-section-subtitle">
+            Official support contact details are not configured yet. Guest play is
+            available now; account support and cloud-save services are not.
+          </p>
         </div>
       </section>
     </>
