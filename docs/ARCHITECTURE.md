@@ -42,8 +42,14 @@
   - `PhaserPitch.tsx` renders a ball, two controllable home players, a stationary opposing practice player, provisional goal mouths, and event/possession feedback. Goal/out events stop the ball but do not score or restart.
   - Goal-mouth geometry and field dimensions are visual prototypes, not confirmed rules. Match score, kickoffs/restarts, fouls, clock, and authoritative online play are not implemented.
 
+### Implemented and Tested (Stage 8)
+- **Stage 8:**
+  - `client/src/game/footballAI.ts` provides deterministic support positioning, defensive cover, opponent pursuit/pressure, AI tackles/shots, and possession-based control selection.
+  - `PhaserPitch.tsx` steps the non-controlled teammate and practice opponent through the existing bounded player movement/collision path; the game engine accepts per-actor AI actions with edge-triggered action handling.
+  - The current scene still contains only two home actors and one opposing practice actor. AI passing, full lineups/formations, and a complete match against AI are not implemented; no final player count or formation is implied.
+
 ### Planned / Not Yet Implemented or Tested
-- **Stages 8–9:** Football AI and match rules (pure deterministic simulation isolated from rendering and transport).
+- **Stage 9:** Match rules and team management; owner decisions on unresolved rules remain required.
 - **Stage 10:** Install and integrate `socket.io` and `socket.io-client` for authoritative private 1v1 online rooms.
 - **Persistence (Deferred):** Supabase is deferred until MVP gameplay and persistence requirements justify it.
 - **Load & concurrency verification:** Supporting 100+ concurrent users is an architectural requirement and target; it has **not** yet been load-tested in Stage 1.

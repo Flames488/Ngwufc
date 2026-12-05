@@ -167,7 +167,7 @@ export function JoinMatchPage({ onNavigate }: JoinMatchPageProps) {
               Generate New Preview Code
             </Button>
             <Button variant="ghost" onClick={() => onNavigate("play")}>
-              View Local Match Setup
+              Enter Training Ground
             </Button>
           </div>
         </Card>

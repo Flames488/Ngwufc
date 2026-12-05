@@ -55,7 +55,9 @@ export function GameExperienceShell({
   }
 
   return (
-    <div className="ngwu-game-app">
+    <div
+      className={`ngwu-game-app${activeRoute === "play" ? " ngwu-game-app--playing" : ""}`}
+    >
       <header className="ngwu-game-topbar">
         <button
           type="button"
@@ -82,7 +84,7 @@ export function GameExperienceShell({
             </summary>
             <div className="ngwu-game-account-panel">
               <strong>Guest play is active</strong>
-              <p>No account is required to enter the current training preview.</p>
+              <p>No account is required to enter the training game.</p>
               <p>Cloud saves and account linking are not available yet.</p>
             </div>
           </details>
@@ -128,7 +130,9 @@ export function GameExperienceShell({
           </p>
         </aside>
 
-        <div className="ngwu-game-content">{children}</div>
+        <div className={`ngwu-game-content${activeRoute === "play" ? " ngwu-game-content--playing" : ""}`}>
+          {children}
+        </div>
       </div>
 
       <MobileBottomNav activeRoute={activeRoute} onNavigate={onNavigate} />

@@ -28,9 +28,9 @@ export const ROUTE_METADATA: Record<AppRoute, { title: string; description: stri
       "Welcome to NGWU FC. Play the current control-training preview as a guest, with no account required.",
   },
   play: {
-    title: "Local Match Setup Preview | NGWU FC",
+    title: "Training Ground | NGWU FC",
     description:
-      "Preview local match setup and team allocation for NGWU FC. The pitch and AI match are planned for later development.",
+      "Play NGWU FC's local training experience as a guest. No account is required.",
   },
   join: {
     title: "Private Match Lobby Preview | NGWU FC",

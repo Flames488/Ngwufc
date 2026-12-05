@@ -69,8 +69,8 @@ export function HomePage({ onNavigate }: HomePageProps) {
             </p>
 
             <p className="ngwu-hero-description">
-              Enter NGWU FC as a guest. Start with the player-control training preview;
-              full matches and online modes are still in development.
+              Enter NGWU FC as a guest. Train movement, ball control, and basic
+              football AI; full matches and online modes are still in development.
             </p>
 
             <div className="ngwu-hero-ctas">
@@ -113,7 +113,7 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 {
                   id: "training",
                   title: "Training Is Ready",
-                  description: "Try player movement with keyboard or touch controls.",
+                  description: "Move, pass, shoot, and tackle using keyboard or touch.",
                   icon: "bolt" as const,
                 },
                 {
@@ -158,8 +158,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
                 <Badge tone="forest">Available now</Badge>
                 <h3 className="ngwu-hub-card-title">Player-control training</h3>
                 <p className="ngwu-hub-card-copy">
-                  Move an NGWU FC player around the pitch using keyboard or touch.
-                  Training is a movement preview, not a complete football match.
+                  Practise movement, passing, shooting, and tackling with keyboard
+                  or touch. Basic teammate and opponent AI are active; this is not
+                  yet a complete match.
                 </p>
               </div>
               <Button

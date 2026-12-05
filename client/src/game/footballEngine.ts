@@ -1,4 +1,8 @@
-import type { LocalActionIntent, LocalControlIntent } from "./input";
+import {
+  IDLE_CONTROL_INTENT,
+  type LocalActionIntent,
+  type LocalControlIntent,
+} from "./input";
 import type { PitchBounds } from "./playerEntity";
 
 export interface Vector2 {
@@ -13,6 +17,11 @@ export interface FootballActor {
   readonly y: number;
   readonly radius: number;
   readonly facing: Vector2;
+}
+
+export interface FootballActorIntent {
+  readonly actorId: string;
+  readonly intent: LocalControlIntent;
 }
 
 export type BallStatus = "inPlay" | "out" | "goal";
@@ -41,6 +50,7 @@ export interface FootballBallState {
 export interface FootballEngineState {
   readonly ball: FootballBallState;
   readonly previousActions: LocalActionIntent;
+  readonly previousActorActions: Readonly<Record<string, LocalActionIntent>>;
 }
 
 export type FootballEvent =
@@ -130,6 +140,7 @@ export function createFootballEngineState(
       tackle: false,
       switch: false,
     },
+    previousActorActions: {},
   };
 }
 
@@ -174,7 +185,8 @@ export function stepFootballEngine(
   intent: LocalControlIntent,
   elapsedSeconds: number,
   bounds: PitchBounds,
-  goals: readonly GoalMouth[] = []
+  goals: readonly GoalMouth[] = [],
+  actorIntents: readonly FootballActorIntent[] = []
 ): FootballStepResult {
   if (!Number.isFinite(elapsedSeconds) || elapsedSeconds <= 0) {
     return { state, events: [] };
@@ -183,50 +195,76 @@ export function stepFootballEngine(
   const previousActions = { ...intent.action };
   const events: FootballEvent[] = [];
   let ball = state.ball;
+  const previousActorActions: Record<string, LocalActionIntent> = {};
 
   if (ball.status === "inPlay") {
-    const controlledActor = actors.find(
-      (actor) => actor.id === controlledPlayerId
-    );
-    const pressed = (action: keyof LocalActionIntent) =>
-      intent.action[action] && !state.previousActions[action];
+    const orderedActorIntents = [
+      ...actorIntents
+        .filter((actorIntent) => actorIntent.actorId !== controlledPlayerId)
+        .sort((first, second) =>
+          first.actorId.localeCompare(second.actorId)
+        ),
+    ];
 
-    if (pressed("tackle") && controlledActor) {
-      ball = applyTackle(ball, actors, controlledActor, events);
-    } else if (
-      pressed("shoot") &&
-      controlledActor &&
-      ball.carrierId === controlledActor.id
-    ) {
-      ball = kickBall(
-        ball,
-        controlledActor,
-        SHOT_ACCELERATION,
-        SHOT_ACCELERATION_SECONDS
+    for (const actorIntent of orderedActorIntents) {
+      previousActorActions[actorIntent.actorId] = {
+        ...actorIntent.intent.action,
+      };
+    }
+
+    const controls: FootballActorIntent[] = [
+      { actorId: controlledPlayerId, intent },
+      ...orderedActorIntents,
+    ];
+    for (const actorControl of controls) {
+      const actor = actors.find(
+        (candidate) => candidate.id === actorControl.actorId
       );
-      events.push({
-        type: "shot",
-        playerId: controlledActor.id,
-        teamId: controlledActor.teamId,
-        direction: normalize(controlledActor.facing),
-      });
-    } else if (
-      pressed("pass") &&
-      controlledActor &&
-      ball.carrierId === controlledActor.id
-    ) {
-      ball = kickBall(
-        ball,
-        controlledActor,
-        PASS_ACCELERATION,
-        PASS_ACCELERATION_SECONDS
-      );
-      events.push({
-        type: "pass",
-        playerId: controlledActor.id,
-        teamId: controlledActor.teamId,
-        direction: normalize(controlledActor.facing),
-      });
+      if (!actor) continue;
+
+      const previous =
+        actorControl.actorId === controlledPlayerId
+          ? state.previousActions
+          : state.previousActorActions[actorControl.actorId] ??
+            IDLE_CONTROL_INTENT.action;
+      const pressed = (action: keyof LocalActionIntent) =>
+        actorControl.intent.action[action] && !previous[action];
+
+      if (pressed("tackle")) {
+        ball = applyTackle(ball, actors, actor, events);
+      } else if (
+        pressed("shoot") &&
+        ball.carrierId === actor.id
+      ) {
+        ball = kickBall(
+          ball,
+          actor,
+          SHOT_ACCELERATION,
+          SHOT_ACCELERATION_SECONDS
+        );
+        events.push({
+          type: "shot",
+          playerId: actor.id,
+          teamId: actor.teamId,
+          direction: normalize(actor.facing),
+        });
+      } else if (
+        pressed("pass") &&
+        ball.carrierId === actor.id
+      ) {
+        ball = kickBall(
+          ball,
+          actor,
+          PASS_ACCELERATION,
+          PASS_ACCELERATION_SECONDS
+        );
+        events.push({
+          type: "pass",
+          playerId: actor.id,
+          teamId: actor.teamId,
+          direction: normalize(actor.facing),
+        });
+      }
     }
 
     const stepSeconds = Math.min(elapsedSeconds, MAX_FRAME_SECONDS);
@@ -243,7 +281,7 @@ export function stepFootballEngine(
   }
 
   return {
-    state: { ball, previousActions },
+    state: { ball, previousActions, previousActorActions },
     events,
   };
 }

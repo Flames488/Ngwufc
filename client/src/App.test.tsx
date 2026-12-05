@@ -37,7 +37,7 @@ describe("NGWU FC guest-first public and game navigation", () => {
     expect(screen.getByText("More Modes Ahead")).toBeTruthy();
   });
 
-  it("enters the branded game splash and starts training as a guest", async () => {
+  it("enters the branded dashboard and starts Phaser training directly as a guest", async () => {
     render(<App />);
 
     const hero = screen.getByRole("region", { name: "NGWU FC Hero" });
@@ -47,16 +47,6 @@ describe("NGWU FC guest-first public and game navigation", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Welcome to NGWU FC" })).toBeTruthy();
     expect(screen.getByText("Guest play is active")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Play as Guest" }));
-    expect(
-      screen.getByRole("heading", { level: 1, name: /Play Now — Local Match Setup/i })
-    ).toBeTruthy();
-    expect(screen.getByText(/Emmanuel/)).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("button", { name: /Team B \(Even/i }));
-    expect(screen.getByText(/Ebube/)).toBeTruthy();
-    expect(screen.getByText(/Undecided \(4-a-side working assumption/i)).toBeTruthy();
-
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       status: 201,
@@ -65,17 +55,76 @@ describe("NGWU FC guest-first public and game navigation", () => {
       }),
     });
     vi.stubGlobal("fetch", fetchMock);
-    fireEvent.click(screen.getByRole("button", { name: "Preview Team B Setup" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play as Guest" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Training Ground" })).toBeTruthy();
     expect(await screen.findByRole("img", {
-      name: "NGWU FC local football gameplay preview for Team B",
+      name: "NGWU FC local training pitch for Team A",
     })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Move up" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pass" })).toBeTruthy();
-    expect(screen.getByText(/Server session session-/)).toBeTruthy();
+    expect(screen.getByText("GUEST SESSION ACTIVE")).toBeTruthy();
+    expect(screen.queryByText(/Local Match Setup/i)).toBeNull();
     expect(fetchMock).toHaveBeenCalledWith(
       "http://localhost:3001/api/v1/sessions",
       expect.objectContaining({ method: "POST" })
     );
+  }, 15_000);
+
+  it("blocks training in portrait and resumes the same game view in landscape", async () => {
+    const originalWidth = window.innerWidth;
+    const originalHeight = window.innerHeight;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: 844 });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 201,
+        json: async () => ({
+          session: { id: "session-orientation", createdAt: 1234 },
+        }),
+      })
+    );
+
+    try {
+      render(<App />);
+      fireEvent.click(
+        within(screen.getByRole("region", { name: "NGWU FC Hero" })).getByRole(
+          "button",
+          { name: /^Play Now$/i }
+        )
+      );
+      expect(await screen.findByRole("heading", {
+        level: 1,
+        name: "Welcome to NGWU FC",
+      })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Play as Guest" }));
+
+      expect(await screen.findByRole("alertdialog")).toBeTruthy();
+      expect(screen.getByText("Rotate to landscape")).toBeTruthy();
+      const pitch = await screen.findByRole("img", {
+        name: "NGWU FC local training pitch for Team A",
+      });
+
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 844 });
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: 390 });
+      fireEvent(window, new Event("resize"));
+
+      expect(await screen.findByRole("heading", { level: 1, name: "Training Ground" })).toBeTruthy();
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(screen.getByRole("img", {
+        name: "NGWU FC local training pitch for Team A",
+      })).toBe(pitch);
+    } finally {
+      Object.defineProperty(window, "innerWidth", {
+        configurable: true,
+        value: originalWidth,
+      });
+      Object.defineProperty(window, "innerHeight", {
+        configurable: true,
+        value: originalHeight,
+      });
+    }
   }, 15_000);
 
   it("opens the multiplayer room preview from the game dashboard", async () => {
@@ -226,16 +275,26 @@ describe("NGWU FC guest-first public and game navigation", () => {
 
   it("normalizes trailing slashes and updates page metadata for hash routes", async () => {
     render(<App />);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 201,
+        json: async () => ({
+          session: { id: "session-metadata", createdAt: 1234 },
+        }),
+      })
+    );
 
     window.location.hash = "#/play/";
     fireEvent(window, new HashChangeEvent("hashchange"));
 
     expect(
-      await screen.findByRole("heading", { level: 1, name: /Play Now — Local Match Setup/i })
+      await screen.findByRole("heading", { level: 1, name: "Training Ground" })
     ).toBeTruthy();
-    expect(document.title).toBe("Local Match Setup Preview | NGWU FC");
+    expect(document.title).toBe("Training Ground | NGWU FC");
     expect(document.querySelector('meta[name="description"]')?.getAttribute("content")).toMatch(
-      /pitch and AI match are planned/
+      /local training experience/
     );
   });
 

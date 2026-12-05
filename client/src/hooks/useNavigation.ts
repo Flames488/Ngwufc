@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { type AppRoute, parseRouteFromHash, routeToHash } from "../types/navigation";
+import { requestGameDisplay } from "../game/display";
 
 export function useNavigation() {
   const [route, setRoute] = useState<AppRoute>(() =>
@@ -16,6 +17,8 @@ export function useNavigation() {
   }, []);
 
   const navigate = useCallback((nextRoute: AppRoute) => {
+    if (nextRoute === "play") requestGameDisplay();
+
     const targetHash = routeToHash(nextRoute);
     if (typeof window !== "undefined") {
       if (window.location.hash !== targetHash) {

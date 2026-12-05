@@ -6,9 +6,17 @@ import {
   createPrototypeGoalMouths,
   stepFootballEngine,
   type FootballActor,
+  type FootballActorIntent,
   type FootballEngineState,
 } from "../../game/footballEngine";
-import type { LocalControlIntent } from "../../game/input";
+import {
+  decideFootballAI,
+  selectControlledPlayerAfterPossessionChange,
+} from "../../game/footballAI";
+import {
+  IDLE_CONTROL_INTENT,
+  type LocalControlIntent,
+} from "../../game/input";
 import { createPlayerSpriteDataUri } from "../../game/playerArt";
 import {
   getPlayerAnimationState,
@@ -25,6 +33,7 @@ export interface PhaserPitchProps {
   controlIntent: LocalControlIntent;
   playerNumber: number;
   playerTeam: TeamSide;
+  isPaused?: boolean;
 }
 
 export function PhaserPitch({
@@ -32,15 +41,21 @@ export function PhaserPitch({
   controlIntent,
   playerNumber,
   playerTeam,
+  isPaused = false,
 }: PhaserPitchProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<Game | null>(null);
   const controlIntentRef = useRef(controlIntent);
+  const isPausedRef = useRef(isPaused);
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     controlIntentRef.current = controlIntent;
   }, [controlIntent]);
+
+  useEffect(() => {
+    isPausedRef.current = isPaused;
+  }, [isPaused]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -195,7 +210,7 @@ export function PhaserPitch({
           }
 
           update(time: number, delta: number): void {
-            if (!this.ballVisual) return;
+            if (!this.ballVisual || isPausedRef.current) return;
 
             const control = controlIntentRef.current;
             if (control.action.switch && !this.previousSwitch) {
@@ -207,8 +222,11 @@ export function PhaserPitch({
 
             const controlledIndex = this.controlledPlayerIndex;
             const move = control.move;
-            const moving = getPlayerAnimationState(move) === "running";
-            if (moving) {
+            const playerMoves = this.playerEntities.map(
+              () => IDLE_CONTROL_INTENT.move
+            );
+            playerMoves[controlledIndex] = move;
+            if (getPlayerAnimationState(move) === "running") {
               const obstacles = this.playerEntities.filter(
                 (_, index) => index !== controlledIndex
               );
@@ -223,9 +241,60 @@ export function PhaserPitch({
               this.playerFacings[controlledIndex] = move;
             }
 
+            const initialActors: FootballActor[] = this.playerEntities.map(
+              (entity, index) => ({
+                id: index === 2 ? "away-1" : HOME_PLAYER_IDS[index],
+                teamId: index === 2 ? opponentTeam : playerTeam,
+                x: entity.x,
+                y: entity.y,
+                radius: entity.radius,
+                facing: this.playerFacings[index],
+              })
+            );
+            const aiDecisions = decideFootballAI(
+              initialActors,
+              this.footballState.ball,
+              playerTeam,
+              HOME_PLAYER_IDS[controlledIndex],
+              FIELD_BOUNDS
+            );
+            for (const decision of aiDecisions) {
+              const playerIndex = initialActors.findIndex(
+                (actor) => actor.id === decision.actorId
+              );
+              if (playerIndex < 0 || playerIndex === controlledIndex) continue;
+
+              playerMoves[playerIndex] = decision.move;
+              if (getPlayerAnimationState(decision.move) === "running") {
+                const obstacles = this.playerEntities.filter(
+                  (_, index) => index !== playerIndex
+                );
+                this.playerEntities[playerIndex] = stepPlayerEntity(
+                  this.playerEntities[playerIndex],
+                  decision.move,
+                  delta / 1000,
+                  FIELD_BOUNDS,
+                  150,
+                  obstacles
+                );
+                this.playerFacings[playerIndex] = decision.move;
+              }
+            }
+
+            const actors: FootballActor[] = this.playerEntities.map(
+              (entity, index) => ({
+                id: index === 2 ? "away-1" : HOME_PLAYER_IDS[index],
+                teamId: index === 2 ? opponentTeam : playerTeam,
+                x: entity.x,
+                y: entity.y,
+                radius: entity.radius,
+                facing: this.playerFacings[index],
+              })
+            );
             this.playerVisuals.forEach((visual, index) => {
               const entity = this.playerEntities[index];
-              const isMoving = index === controlledIndex && moving;
+              const isMoving =
+                getPlayerAnimationState(playerMoves[index]) === "running";
               if (isMoving && !visual.anims.isPlaying) {
                 visual.play(index === 2 ? "ngwu-opponent-run" : "ngwu-player-run");
               } else if (!isMoving && visual.anims.isPlaying) {
@@ -248,17 +317,14 @@ export function PhaserPitch({
               this.playerEntities[controlledIndex].y
             );
 
-            const actors: FootballActor[] = this.playerEntities.map(
-              (entity, index) => ({
-                id: index === 2 ? "away-1" : HOME_PLAYER_IDS[index],
-                teamId: index === 2 ? opponentTeam : playerTeam,
-                x: entity.x,
-                y: entity.y,
-                radius: entity.radius,
-                facing: this.playerFacings[index],
+            const previousStatus = this.footballState.ball.status;
+            const previousBall = this.footballState.ball;
+            const actorIntents: FootballActorIntent[] = aiDecisions.map(
+              ({ actorId, move: aiMove, action }) => ({
+                actorId,
+                intent: { move: aiMove, action },
               })
             );
-            const previousStatus = this.footballState.ball.status;
             const result = stepFootballEngine(
               this.footballState,
               actors,
@@ -266,7 +332,8 @@ export function PhaserPitch({
               control,
               delta / 1000,
               FIELD_BOUNDS,
-              PROTOTYPE_GOALS
+              PROTOTYPE_GOALS,
+              actorIntents
             );
             this.footballState = result.state;
             if (previousStatus !== result.state.ball.status) {
@@ -299,6 +366,24 @@ export function PhaserPitch({
                   this.lastEventMessage = "Ball out · restart rules undecided";
                   break;
               }
+            }
+            const nextControlledPlayerId =
+              selectControlledPlayerAfterPossessionChange(
+                HOME_PLAYER_IDS[this.controlledPlayerIndex],
+                previousBall,
+                result.state.ball,
+                actors,
+                playerTeam
+              );
+            const nextControlledIndex = HOME_PLAYER_IDS.findIndex(
+              (playerId) => playerId === nextControlledPlayerId
+            );
+            if (
+              nextControlledIndex >= 0 &&
+              nextControlledIndex !== this.controlledPlayerIndex
+            ) {
+              this.controlledPlayerIndex = nextControlledIndex;
+              this.lastEventMessage += ` · control switched to home player ${nextControlledIndex + 1}`;
             }
             this.ballVisual.setPosition(
               result.state.ball.position.x,
@@ -369,15 +454,15 @@ export function PhaserPitch({
         ref={hostRef}
         className="ngwu-pitch-canvas"
         role="img"
-        aria-label={`NGWU FC local football gameplay preview for ${teamLabel}`}
+        aria-label={`NGWU FC local training pitch for ${teamLabel}`}
       />
       <div className="ngwu-pitch-caption" aria-live="polite">
         <strong>{teamLabel}</strong>
-        <span>Local ball mechanics preview — AI and match rules not active</span>
+        <span>Guest training session · match rules and scoring are not active</span>
       </div>
       {loadError ? (
         <p className="ngwu-form-error" role="alert">
-          The pitch preview could not be loaded. Reload the page to try again.
+          The training pitch could not be loaded. Reload the page to try again.
         </p>
       ) : null}
     </div>

@@ -139,7 +139,8 @@ export function GameDashboardPage({ onNavigate }: GameDashboardPageProps) {
             <h3>Training Ground</h3>
             <p>
               Get on the pitch and practise movement, passing, shooting, tackling,
-              and switching between your two controlled players.
+              and switching between two home players with basic teammate and
+              opponent AI.
             </p>
             <Button
               variant="secondary"
@@ -199,9 +200,10 @@ export function GameDashboardPage({ onNavigate }: GameDashboardPageProps) {
             <Badge tone="gold">Latest</Badge>
           </div>
           <p>
-            Stage 7 local ball gameplay is now in place. Match scoring, automatic
-            restarts, team AI, confirmed match rules, and online multiplayer are
-            still being developed.
+            Stage 7 ball mechanics and the Stage 8 AI prototype are active, including
+            teammate support, opponent pressure, and possession-based player switching.
+            Scoring, restarts, full team lineups, confirmed rules, and online multiplayer
+            are still being developed.
           </p>
         </Card>
       </section>

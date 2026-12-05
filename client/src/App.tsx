@@ -7,15 +7,11 @@ import { ROUTE_METADATA } from "./types/navigation";
 import { HomePage } from "./pages/HomePage";
 import { GameDashboardPage } from "./pages/GameDashboardPage";
 import { JoinMatchPage } from "./pages/JoinMatchPage";
-import { PlayLobbyPage } from "./pages/PlayLobbyPage";
+import { GamePlayPage } from "./pages/GamePlayPage";
 import { RosterPage } from "./pages/RosterPage";
 import { RulesPage } from "./pages/RulesPage";
 
-/**
- * NGWU FC Stage 2 responsive frontend shell and multi-view navigation.
- * Phaser player movement (Stage 6) is available; match simulation and
- * Socket.IO multiplayer (Stages 7–10) remain deferred.
- */
+/** NGWU FC responsive shell, guest game entry, and multi-view navigation. */
 export default function App() {
   const { route, navigate } = useNavigation();
   const previousRoute = useRef(route);
@@ -48,7 +44,7 @@ export default function App() {
       case "game":
         return <GameDashboardPage onNavigate={navigate} />;
       case "play":
-        return <PlayLobbyPage onNavigate={navigate} />;
+        return <GamePlayPage onNavigate={navigate} />;
       case "join":
         return <JoinMatchPage onNavigate={navigate} />;
       case "roster":
@@ -79,7 +75,11 @@ export default function App() {
         </>
       ) : (
         <GameExperienceShell activeRoute={route} onNavigate={navigate}>
-          <main className="ngwu-main ngwu-game-main" id="main-content" tabIndex={-1}>
+          <main
+            className={`ngwu-main ngwu-game-main${route === "play" ? " ngwu-game-main--playing" : ""}`}
+            id="main-content"
+            tabIndex={-1}
+          >
             <p className="ngwu-sr-only" aria-live="polite" aria-atomic="true">
               {ROUTE_METADATA[route].title}
             </p>

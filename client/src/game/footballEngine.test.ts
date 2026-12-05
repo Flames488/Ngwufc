@@ -172,6 +172,42 @@ describe("football engine", () => {
     });
   });
 
+  it("processes an AI tackle once while its action remains held", () => {
+    const state = createFootballEngineState({ x: home.x, y: home.y });
+    const carrying = {
+      ...state,
+      ball: { ...state.ball, carrierId: home.id },
+    };
+    const nearbyAway = { ...away, x: 34 };
+    const aiTackle = {
+      actorId: nearbyAway.id,
+      intent: intent({ tackle: true }),
+    };
+    const first = stepFootballEngine(
+      carrying,
+      [home, nearbyAway],
+      home.id,
+      IDLE_CONTROL_INTENT,
+      1 / 60,
+      bounds,
+      [],
+      [aiTackle]
+    );
+    expect(first.events.some((event) => event.type === "tackle")).toBe(true);
+
+    const held = stepFootballEngine(
+      first.state,
+      [home, nearbyAway],
+      home.id,
+      IDLE_CONTROL_INTENT,
+      1 / 60,
+      bounds,
+      [],
+      [aiTackle]
+    );
+    expect(held.events.some((event) => event.type === "tackle")).toBe(false);
+  });
+
   it("detects provisional goal-mouth crossings and other boundary exits", () => {
     const goalState = createFootballEngineState({ x: 95, y: 50 });
     const approachingGoal = {

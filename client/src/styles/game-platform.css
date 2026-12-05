@@ -1036,3 +1036,312 @@
     height: 1.9rem;
   }
 }
+
+.ngwu-game-app--playing {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: #050807;
+}
+
+.ngwu-game-app--playing .ngwu-game-topbar,
+.ngwu-game-app--playing .ngwu-game-sidebar,
+.ngwu-game-app--playing .ngwu-bottom-nav {
+  display: none;
+}
+
+.ngwu-game-app--playing .ngwu-game-shell-body,
+.ngwu-game-content--playing {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ngwu-game-app--playing .ngwu-game-shell-body {
+  display: block;
+}
+
+.ngwu-game-main--playing {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.ngwu-direct-game {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.35rem;
+  padding:
+    max(0.45rem, env(safe-area-inset-top))
+    max(0.6rem, env(safe-area-inset-right))
+    max(0.45rem, env(safe-area-inset-bottom))
+    max(0.6rem, env(safe-area-inset-left));
+  color: var(--ngwu-warm-white);
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(20, 83, 53, 0.18), transparent 58%),
+    #050807;
+}
+
+.ngwu-direct-game-header {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ngwu-direct-game-brand {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.ngwu-direct-game-brand > span {
+  display: grid;
+  gap: 0.12rem;
+}
+
+.ngwu-direct-game-brand h1 {
+  margin: 0;
+  color: var(--ngwu-warm-white);
+  font-size: clamp(0.85rem, 2.8vh, 1.15rem);
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+.ngwu-direct-game-brand small,
+.ngwu-direct-game-session {
+  color: var(--ngwu-gold-bright);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.ngwu-direct-game-session {
+  overflow: hidden;
+  color: rgba(246, 244, 236, 0.62);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ngwu-direct-game-leave,
+.ngwu-orientation-card button,
+.ngwu-direct-game-message button {
+  min-height: 2.45rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--ngwu-border-gold);
+  border-radius: 0.65rem;
+  color: var(--ngwu-warm-white);
+  background: rgba(19, 78, 46, 0.4);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+
+.ngwu-direct-game-stage {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  place-items: center;
+  overflow: hidden;
+}
+
+.ngwu-direct-game-stage > .ngwu-pitch-preview {
+  width: min(calc(100% - 13rem), calc((100dvh - 5rem) * 16 / 9));
+  max-width: 1200px;
+  margin: 0;
+}
+
+.ngwu-direct-game-stage .ngwu-pitch-canvas {
+  min-height: 0;
+  aspect-ratio: 16 / 9;
+}
+
+.ngwu-direct-game-stage .ngwu-pitch-caption {
+  display: none;
+}
+
+.ngwu-direct-game-stage .ngwu-local-controls {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  display: block;
+  margin: 0;
+  pointer-events: none;
+}
+
+.ngwu-direct-game-stage .ngwu-control-dpad,
+.ngwu-direct-game-stage .ngwu-control-actions {
+  position: absolute;
+  bottom: 0.65rem;
+  padding: 0.35rem;
+  border: 1px solid rgba(220, 184, 82, 0.28);
+  border-radius: 0.9rem;
+  background: rgba(5, 8, 7, 0.66);
+  pointer-events: auto;
+}
+
+.ngwu-direct-game-stage .ngwu-control-dpad {
+  left: 0.6rem;
+  grid-template-columns: repeat(3, minmax(2.45rem, 3rem));
+  gap: 0.25rem;
+}
+
+.ngwu-direct-game-stage .ngwu-control-actions {
+  right: 0.6rem;
+  grid-template-columns: repeat(2, minmax(3.3rem, 4.1rem));
+  gap: 0.3rem;
+}
+
+.ngwu-direct-game-stage .ngwu-control-dpad button,
+.ngwu-direct-game-stage .ngwu-control-actions button {
+  min-height: clamp(2.35rem, 8vh, 3.1rem);
+  padding-inline: 0.3rem;
+  font-size: clamp(0.64rem, 1.8vh, 0.76rem);
+}
+
+.ngwu-direct-game-stage .ngwu-control-hint {
+  display: none;
+}
+
+.ngwu-direct-game-footnote {
+  margin: 0;
+  color: rgba(246, 244, 236, 0.52);
+  font-size: 0.65rem;
+  text-align: center;
+}
+
+.ngwu-direct-game-message {
+  max-width: 28rem;
+  margin: auto;
+  padding: 1.4rem;
+  color: var(--ngwu-warm-white);
+  text-align: center;
+}
+
+.ngwu-direct-game-message h1 {
+  margin: 0 0 0.65rem;
+  font-size: 1.35rem;
+}
+
+.ngwu-direct-game-message p {
+  color: rgba(246, 244, 236, 0.72);
+  line-height: 1.5;
+}
+
+.ngwu-orientation-overlay {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  padding: 1rem;
+  place-items: center;
+  overflow-y: auto;
+  background: rgba(4, 8, 6, 0.96);
+}
+
+.ngwu-orientation-card {
+  width: min(calc(100vw - 2rem), 28rem);
+  min-width: 0;
+  text-align: center;
+}
+
+.ngwu-orientation-device {
+  display: grid;
+  width: 2.7rem;
+  height: 4.6rem;
+  margin: 0 auto 1.2rem;
+  transform: rotate(90deg);
+  place-items: center;
+  border: 2px solid var(--ngwu-gold-bright);
+  border-radius: 0.55rem;
+  animation: ngwu-orientation-turn 1.8s ease-in-out infinite alternate;
+}
+
+.ngwu-orientation-device span {
+  width: 0.25rem;
+  height: 0.25rem;
+  border-radius: 50%;
+  background: var(--ngwu-gold-bright);
+}
+
+.ngwu-orientation-card h1 {
+  max-width: 100%;
+  margin: 0.55rem 0;
+  font-size: clamp(1.15rem, 4.5vw, 1.65rem);
+  line-height: 1.25;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+
+.ngwu-orientation-card p:not(.ngwu-dashboard-kicker) {
+  max-width: 100%;
+  margin: 0 auto 1.2rem;
+  color: rgba(246, 244, 236, 0.7);
+  font-size: 0.92rem;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+@keyframes ngwu-orientation-turn {
+  from { transform: rotate(82deg); }
+  to { transform: rotate(98deg); }
+}
+
+@media (max-height: 430px) {
+  .ngwu-direct-game {
+    gap: 0.15rem;
+    padding-block: 0.2rem;
+  }
+
+  .ngwu-direct-game-header {
+    min-height: 2.5rem;
+  }
+
+  .ngwu-direct-game-footnote {
+    display: none;
+  }
+
+  .ngwu-direct-game-stage > .ngwu-pitch-preview {
+    width: min(calc(100% - 12rem), calc((100dvh - 3rem) * 16 / 9));
+  }
+
+  .ngwu-direct-game-stage .ngwu-control-dpad,
+  .ngwu-direct-game-stage .ngwu-control-actions {
+    bottom: 0.3rem;
+  }
+}
+
+@media (max-width: 520px) and (orientation: landscape) {
+  .ngwu-direct-game-session {
+    display: none;
+  }
+
+  .ngwu-direct-game-stage > .ngwu-pitch-preview {
+    width: min(calc(100% - 11rem), calc((100dvh - 3rem) * 16 / 9));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ngwu-orientation-device {
+    animation: none;
+    transform: rotate(90deg);
+  }
+}
