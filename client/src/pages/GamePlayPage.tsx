@@ -40,6 +40,9 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
   const [controlIntent, setControlIntent] = useState<LocalControlIntent>(
     IDLE_CONTROL_INTENT
   );
+  const [possessionTeamId, setPossessionTeamId] = useState<TeamSide | null>(
+    null
+  );
   const [session, setSession] = useState<AnonymousSession | null>(null);
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [sessionAttempt, setSessionAttempt] = useState(0);
@@ -115,6 +118,7 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
     setMatchState(createMatchState(firstKickoff, FIELD_BOUNDS));
     setIsMatchFinished(false);
     setSubstitutionError(null);
+    setPossessionTeamId(null);
     setGameMode("match");
   };
 
@@ -271,12 +275,15 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
               initialKickoffTeam={kickoffTeam}
               isMatchFinished={isMatchFinished}
               onMatchStateChange={setMatchState}
+              onPossessionChange={setPossessionTeamId}
             />
             {!isPortrait &&
             (gameMode === "training" || !isMatchFinished) ? (
               <LocalControls
                 intent={controlIntent}
                 onIntentChange={setControlIntent}
+                playerTeam="A"
+                possessionTeamId={possessionTeamId}
                 passLabel={
                   gameMode === "match" &&
                   matchState.phase === "restartPending"

@@ -1,13 +1,22 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useState } from "react";
 import { IDLE_CONTROL_INTENT, type LocalControlIntent } from "../../game/input";
 import { LocalControls } from "./LocalControls";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  window.localStorage.clear();
+});
+
+function enablePointerEvents() {
+  vi.stubGlobal("PointerEvent", MouseEvent);
+}
 
 describe("local keyboard and touch controls", () => {
-  it("emits directional movement and keyboard actions", () => {
+  it("emits normalized keyboard movement and gameplay actions", () => {
     const onIntentChange = vi.fn();
     render(
       <LocalControls
@@ -23,31 +32,31 @@ describe("local keyboard and touch controls", () => {
     });
 
     fireEvent.keyDown(window, { key: "ArrowUp" });
-    expect(onIntentChange).toHaveBeenLastCalledWith({
-      move: { x: 1, y: -1 },
-      action: IDLE_CONTROL_INTENT.action,
-    });
-
-    fireEvent.keyUp(window, { key: "ArrowRight" });
-    expect(onIntentChange).toHaveBeenLastCalledWith({
-      move: { x: 0, y: -1 },
-      action: IDLE_CONTROL_INTENT.action,
-    });
+    const diagonalMove = onIntentChange.mock.calls[1]?.[0] as
+      | LocalControlIntent
+      | undefined;
+    expect(diagonalMove?.move.x).toBeCloseTo(Math.SQRT1_2);
+    expect(diagonalMove?.move.y).toBeCloseTo(-Math.SQRT1_2);
 
     fireEvent.keyDown(window, { key: " " });
-    expect(onIntentChange).toHaveBeenLastCalledWith({
-      move: { x: 0, y: -1 },
-      action: { ...IDLE_CONTROL_INTENT.action, pass: true },
-    });
+    const passing = onIntentChange.mock.calls[
+      onIntentChange.mock.calls.length - 1
+    ]?.[0] as LocalControlIntent | undefined;
+    expect(passing?.move.x).toBeCloseTo(Math.SQRT1_2);
+    expect(passing?.move.y).toBeCloseTo(-Math.SQRT1_2);
+    expect(passing?.action.pass).toBe(true);
 
     fireEvent.keyUp(window, { key: " " });
-    expect(onIntentChange).toHaveBeenLastCalledWith({
-      move: { x: 0, y: -1 },
-      action: IDLE_CONTROL_INTENT.action,
-    });
+    const released = onIntentChange.mock.calls[
+      onIntentChange.mock.calls.length - 1
+    ]?.[0] as LocalControlIntent | undefined;
+    expect(released?.move.x).toBeCloseTo(Math.SQRT1_2);
+    expect(released?.move.y).toBeCloseTo(-Math.SQRT1_2);
+    expect(released?.action).toEqual(IDLE_CONTROL_INTENT.action);
   });
 
-  it("emits and releases touch movement and action-button intents", () => {
+  it("returns the fixed joystick to centre and permits a simultaneous action", () => {
+    enablePointerEvents();
     const onIntentChange = vi.fn();
     render(
       <LocalControls
@@ -56,53 +65,160 @@ describe("local keyboard and touch controls", () => {
       />
     );
 
-    const moveUp = screen.getByRole("button", { name: "Move up" });
-    fireEvent.pointerDown(moveUp, { pointerId: 1 });
+    const joystick = screen.getByRole("button", {
+      name: "Move player with the 360-degree joystick",
+    });
+    vi.spyOn(joystick, "getBoundingClientRect").mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 200,
+      width: 200,
+      height: 200,
+      toJSON: () => ({}),
+    });
+
+    fireEvent.pointerDown(joystick, {
+      pointerId: 1,
+      clientX: 100,
+      clientY: 100,
+    });
+    fireEvent.pointerMove(joystick, {
+      pointerId: 1,
+      clientX: 168,
+      clientY: 100,
+    });
     expect(onIntentChange).toHaveBeenLastCalledWith({
-      move: { x: 0, y: -1 },
+      move: { x: 1, y: 0 },
       action: IDLE_CONTROL_INTENT.action,
     });
 
-    fireEvent.pointerUp(moveUp, { pointerId: 1 });
-    expect(onIntentChange).toHaveBeenLastCalledWith(IDLE_CONTROL_INTENT);
+    const secondDefender = screen.getByRole("button", { name: "2nd press" });
+    fireEvent.pointerDown(secondDefender, { pointerId: 2 });
+    expect(onIntentChange).toHaveBeenLastCalledWith({
+      move: { x: 1, y: 0 },
+      action: { ...IDLE_CONTROL_INTENT.action, secondDefender: true },
+    });
 
-    fireEvent.click(screen.getByRole("button", { name: "Pass" }));
+    fireEvent.pointerUp(joystick, { pointerId: 1 });
     expect(onIntentChange).toHaveBeenLastCalledWith({
       move: IDLE_CONTROL_INTENT.move,
-      action: { ...IDLE_CONTROL_INTENT.action, pass: true },
+      action: { ...IDLE_CONTROL_INTENT.action, secondDefender: true },
     });
+    fireEvent.pointerUp(secondDefender, { pointerId: 2 });
+    expect(onIntentChange).toHaveBeenLastCalledWith(IDLE_CONTROL_INTENT);
   });
 
-  it("releases button actions after the parent reflects the active intent", () => {
-    function ControlledControls() {
-      const [intent, setIntent] =
-        useState<LocalControlIntent>(IDLE_CONTROL_INTENT);
-      return (
-        <>
-          <output>{intent.action.pass ? "pass-active" : "idle"}</output>
-          <LocalControls intent={intent} onIntentChange={setIntent} />
-        </>
-      );
-    }
-
+  it("charges a shot and only recognizes a deliberate hold-and-swipe as power shot", () => {
+    enablePointerEvents();
+    const onIntentChange = vi.fn();
+    render(
+      <LocalControls
+        intent={IDLE_CONTROL_INTENT}
+        onIntentChange={onIntentChange}
+        possessionTeamId="A"
+      />
+    );
     vi.useFakeTimers();
-    try {
-      render(<ControlledControls />);
-      fireEvent.click(screen.getByRole("button", { name: "Pass" }));
-      expect(screen.getByText("pass-active")).toBeTruthy();
+    vi.stubGlobal("requestAnimationFrame", vi.fn(() => 1));
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
 
-      act(() => {
-        vi.advanceTimersByTime(240);
-      });
-      expect(screen.getByText("idle")).toBeTruthy();
+    const shoot = screen.getByRole("button", {
+      name: "Hold to charge a shot; hold and swipe for a power shot",
+    });
+    fireEvent.pointerDown(shoot, {
+      pointerId: 3,
+      clientX: 100,
+      clientY: 100,
+    });
+    act(() => {
+      vi.advanceTimersByTime(700);
+    });
+    fireEvent.pointerMove(shoot, {
+      pointerId: 3,
+      clientX: 160,
+      clientY: 100,
+    });
+    fireEvent.pointerUp(shoot, {
+      pointerId: 3,
+      clientX: 160,
+      clientY: 100,
+    });
 
-      fireEvent.click(screen.getByRole("button", { name: "Pass" }));
-      expect(screen.getByText("pass-active")).toBeTruthy();
-      act(() => {
-        vi.advanceTimersByTime(240);
-      });
-    } finally {
-      vi.useRealTimers();
-    }
+    const shotIntent = onIntentChange.mock.calls[
+      onIntentChange.mock.calls.length - 1
+    ]?.[0] as LocalControlIntent | undefined;
+    expect(shotIntent?.action.shoot).toBe(true);
+    expect(shotIntent?.action.powerShot).toBe(true);
+    expect(shotIntent?.action.shotPower).toBeCloseTo(0.58, 1);
+  });
+
+  it("does not shoot when a charged gesture is cancelled", () => {
+    enablePointerEvents();
+    const onIntentChange = vi.fn();
+    render(
+      <LocalControls
+        intent={IDLE_CONTROL_INTENT}
+        onIntentChange={onIntentChange}
+        possessionTeamId="A"
+      />
+    );
+    vi.stubGlobal("requestAnimationFrame", vi.fn(() => 1));
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+
+    const shoot = screen.getByRole("button", {
+      name: "Hold to charge a shot; hold and swipe for a power shot",
+    });
+    fireEvent.pointerDown(shoot, { pointerId: 4, clientX: 100, clientY: 100 });
+    fireEvent.pointerCancel(shoot, { pointerId: 4 });
+
+    expect(onIntentChange).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: expect.objectContaining({ shoot: true }),
+      })
+    );
+  });
+
+  it("switches action layouts with possession and cancels held input", () => {
+    const onIntentChange = vi.fn();
+    const view = render(
+      <LocalControls
+        intent={IDLE_CONTROL_INTENT}
+        onIntentChange={onIntentChange}
+        possessionTeamId="A"
+      />
+    );
+    expect(
+      screen.getByRole("button", {
+        name: "Hold to charge a shot; hold and swipe for a power shot",
+      })
+    ).toBeTruthy();
+
+    const pass = screen.getByRole("button", { name: "Pass" });
+    fireEvent.pointerDown(pass, { pointerId: 5 });
+    expect(
+      onIntentChange.mock.calls[onIntentChange.mock.calls.length - 1]?.[0].action
+        .pass
+    ).toBe(true);
+
+    view.rerender(
+      <LocalControls
+        intent={IDLE_CONTROL_INTENT}
+        onIntentChange={onIntentChange}
+        possessionTeamId="B"
+      />
+    );
+    expect(screen.getByRole("button", { name: "Tackle" })).toBeTruthy();
+    expect(
+      screen.queryByRole("button", {
+        name: "Hold to charge a shot; hold and swipe for a power shot",
+      })
+    ).toBeNull();
+    expect(
+      onIntentChange.mock.calls[onIntentChange.mock.calls.length - 1]?.[0].action
+        .pass
+    ).toBe(false);
   });
 });

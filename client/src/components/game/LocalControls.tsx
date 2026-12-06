@@ -1,24 +1,54 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  type PointerEvent,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
+import type { TeamSide } from "../../data/roster";
 import {
   actionIntentFromKey,
   IDLE_CONTROL_INTENT,
   moveIntentFromKey,
   normalizeMoveIntent,
+  type GameplayAction,
   type LocalActionIntent,
   type LocalControlIntent,
   type LocalMoveIntent,
 } from "../../game/input";
+import {
+  DEFAULT_CONTROL_PREFERENCES,
+  readControlPreferences,
+  writeControlPreferences,
+  type ControlPreferences,
+} from "../../game/controlPreferences";
+import { ControlActionButton } from "./ControlActionButton";
+import { VirtualJoystick } from "./VirtualJoystick";
 
-export interface LocalControlsProps {
+interface LocalControlsProps {
   intent: LocalControlIntent;
   onIntentChange: (intent: LocalControlIntent) => void;
   passLabel?: string;
+  playerTeam?: TeamSide;
+  possessionTeamId?: TeamSide | null;
 }
+
+interface ActionButtonDefinition {
+  readonly action: GameplayAction;
+  readonly label: string;
+  readonly primary?: boolean;
+}
+
+const ATTACK_ACTIONS: readonly ActionButtonDefinition[] = [
+  { action: "shoot", label: "Shoot", primary: true },
+  { action: "pass", label: "Pass" },
+  { action: "through", label: "Through" },
+  { action: "sprint", label: "Sprint" },
+];
+
+const DEFEND_ACTIONS: readonly ActionButtonDefinition[] = [
+  { action: "tackle", label: "Tackle", primary: true },
+  { action: "slide", label: "Slide" },
+  { action: "switch", label: "Switch" },
+  { action: "secondDefender", label: "2nd press" },
+  { action: "clear", label: "Clear" },
+  { action: "sprint", label: "Sprint" },
+];
 
 function mergeMove(pressedKeys: Set<string>): LocalMoveIntent {
   const horizontal =
@@ -34,84 +64,157 @@ export function LocalControls({
   intent,
   onIntentChange,
   passLabel = "Pass",
+  playerTeam = "A",
+  possessionTeamId = null,
 }: LocalControlsProps) {
   const pressedKeysRef = useRef(new Set<string>());
-  const activeMoveRef = useRef(intent.move);
-  const intentRef = useRef(intent);
-  const actionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  intentRef.current = intent;
+  const joystickMoveRef = useRef(IDLE_CONTROL_INTENT.move);
+  const joystickActiveRef = useRef(false);
+  const keyboardActionsRef = useRef(new Set<GameplayAction>());
+  const pointerActionsRef = useRef(
+    new Map<GameplayAction, Set<number>>()
+  );
+  const shotPulseRef = useRef(false);
+  const shotPowerRef = useRef(0);
+  const powerShotRef = useRef(false);
+  const shotTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [preferences, setPreferences] = useState(readControlPreferences);
+  const [cancelToken, setCancelToken] = useState(0);
+  const attacking = possessionTeamId === playerTeam;
 
-  const triggerAction = useCallback(
-    (action: keyof LocalActionIntent) => {
-      onIntentChange({
-        move: activeMoveRef.current,
-        action: {
-          pass: action === "pass",
-          shoot: action === "shoot",
-          tackle: action === "tackle",
-          switch: action === "switch",
-        },
-      });
-      if (actionTimerRef.current) clearTimeout(actionTimerRef.current);
-      actionTimerRef.current = setTimeout(() => {
-        onIntentChange({
-          move: activeMoveRef.current,
-          action: IDLE_CONTROL_INTENT.action,
-        });
-        actionTimerRef.current = null;
+  const getMove = useCallback(
+    () =>
+      joystickActiveRef.current
+        ? joystickMoveRef.current
+        : mergeMove(pressedKeysRef.current),
+    []
+  );
+
+  const emitIntent = useCallback(() => {
+    const activeActions = new Set(keyboardActionsRef.current);
+    for (const [action, pointerIds] of pointerActionsRef.current) {
+      if (pointerIds.size > 0) activeActions.add(action);
+    }
+
+    const action: { -readonly [Key in keyof LocalActionIntent]: LocalActionIntent[Key] } = {
+      ...IDLE_CONTROL_INTENT.action,
+      shotPower: shotPowerRef.current,
+      powerShot: powerShotRef.current,
+    };
+    for (const activeAction of activeActions) {
+      action[activeAction] = true;
+    }
+    if (shotPulseRef.current) action.shoot = true;
+
+    onIntentChange({ move: getMove(), action });
+  }, [getMove, onIntentChange]);
+
+  const vibrate = useCallback(() => {
+    if (preferences.hapticsEnabled) navigator.vibrate?.(10);
+  }, [preferences.hapticsEnabled]);
+
+  const handleActionPress = useCallback(
+    (action: GameplayAction, pointerId: number) => {
+      const pointerIds = pointerActionsRef.current.get(action) ?? new Set();
+      pointerIds.add(pointerId);
+      pointerActionsRef.current.set(action, pointerIds);
+      vibrate();
+      emitIntent();
+    },
+    [emitIntent, vibrate]
+  );
+
+  const handleActionRelease = useCallback(
+    (action: GameplayAction, pointerId: number) => {
+      const pointerIds = pointerActionsRef.current.get(action);
+      pointerIds?.delete(pointerId);
+      if (pointerIds?.size === 0) pointerActionsRef.current.delete(action);
+      emitIntent();
+    },
+    [emitIntent]
+  );
+
+  const handleShot = useCallback(
+    (power: number, powerShot: boolean) => {
+      shotPowerRef.current = power;
+      powerShotRef.current = powerShot;
+      shotPulseRef.current = true;
+      vibrate();
+      emitIntent();
+      if (shotTimerRef.current) clearTimeout(shotTimerRef.current);
+      shotTimerRef.current = setTimeout(() => {
+        shotPulseRef.current = false;
+        shotPowerRef.current = 0;
+        powerShotRef.current = false;
+        emitIntent();
+        shotTimerRef.current = null;
       }, 240);
     },
-    [onIntentChange]
+    [emitIntent, vibrate]
+  );
+
+  const handleJoystickMove = useCallback(
+    (move: LocalMoveIntent) => {
+      joystickActiveRef.current =
+        move.x !== 0 || move.y !== 0;
+      joystickMoveRef.current = move;
+      emitIntent();
+    },
+    [emitIntent]
   );
 
   useEffect(() => {
-    const emit = () => {
-      activeMoveRef.current = mergeMove(pressedKeysRef.current);
-      onIntentChange({
-        move: activeMoveRef.current,
-        action: intentRef.current.action,
-      });
-    };
-
     const handleKeyDown = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
-      const moveKey = moveIntentFromKey(key);
-      if (moveKey) {
+      if (moveIntentFromKey(key)) {
         event.preventDefault();
         pressedKeysRef.current.add(key);
-        emit();
+        emitIntent();
         return;
       }
 
       const action = actionIntentFromKey(key);
       if (!action) return;
       event.preventDefault();
-      if (!event.repeat) triggerAction(action);
+      if (event.repeat || keyboardActionsRef.current.has(action)) return;
+      keyboardActionsRef.current.add(action);
+      if (action === "shoot") {
+        shotPowerRef.current = 0.35;
+        powerShotRef.current = false;
+      }
+      emitIntent();
     };
 
     const handleKeyUp = (event: KeyboardEvent) => {
       const key = event.key.toLowerCase();
       if (moveIntentFromKey(key)) {
         pressedKeysRef.current.delete(key);
-        emit();
+        emitIntent();
         return;
       }
 
-      if (!actionIntentFromKey(key) || !actionTimerRef.current) return;
-      clearTimeout(actionTimerRef.current);
-      actionTimerRef.current = null;
-      onIntentChange({
-        move: activeMoveRef.current,
-        action: IDLE_CONTROL_INTENT.action,
-      });
+      const action = actionIntentFromKey(key);
+      if (!action || !keyboardActionsRef.current.delete(action)) return;
+      if (action === "shoot" && !shotPulseRef.current) {
+        shotPowerRef.current = 0;
+        powerShotRef.current = false;
+      }
+      emitIntent();
     };
 
     const clearInput = () => {
+      setCancelToken((token) => token + 1);
       pressedKeysRef.current.clear();
-      activeMoveRef.current = IDLE_CONTROL_INTENT.move;
-      if (actionTimerRef.current) clearTimeout(actionTimerRef.current);
-      actionTimerRef.current = null;
-      onIntentChange(IDLE_CONTROL_INTENT);
+      keyboardActionsRef.current.clear();
+      pointerActionsRef.current.clear();
+      joystickActiveRef.current = false;
+      joystickMoveRef.current = IDLE_CONTROL_INTENT.move;
+      shotPulseRef.current = false;
+      shotPowerRef.current = 0;
+      powerShotRef.current = false;
+      if (shotTimerRef.current) clearTimeout(shotTimerRef.current);
+      shotTimerRef.current = null;
+      emitIntent();
     };
 
     window.addEventListener("keydown", handleKeyDown);
@@ -121,57 +224,166 @@ export function LocalControls({
       window.removeEventListener("keydown", handleKeyDown);
       window.removeEventListener("keyup", handleKeyUp);
       window.removeEventListener("blur", clearInput);
-      if (actionTimerRef.current) clearTimeout(actionTimerRef.current);
+      if (shotTimerRef.current) clearTimeout(shotTimerRef.current);
+      onIntentChange(IDLE_CONTROL_INTENT);
     };
-  }, [onIntentChange, triggerAction]);
+  }, [emitIntent, onIntentChange]);
 
-  const setTouchMove = (move: LocalMoveIntent) => {
-    pressedKeysRef.current.clear();
-    activeMoveRef.current = move;
-    onIntentChange({ move, action: intent.action });
+  const updatePreferences = (patch: Partial<ControlPreferences>) => {
+    setPreferences((current) => ({ ...current, ...patch }));
   };
 
-  const releaseTouchMove = () => setTouchMove(IDLE_CONTROL_INTENT.move);
+  useEffect(() => {
+    writeControlPreferences(preferences);
+  }, [preferences]);
 
-  const holdProps = (move: LocalMoveIntent) => ({
-    onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
-      if (event.currentTarget.setPointerCapture) {
-        event.currentTarget.setPointerCapture(event.pointerId);
-      }
-      setTouchMove(move);
-    },
-    onPointerUp: releaseTouchMove,
-    onPointerCancel: releaseTouchMove,
-  });
+  const previousContextRef = useRef(attacking);
+  useEffect(() => {
+    if (previousContextRef.current === attacking) return;
+    previousContextRef.current = attacking;
+    keyboardActionsRef.current.clear();
+    pointerActionsRef.current.clear();
+    setCancelToken((token) => token + 1);
+    shotPulseRef.current = false;
+    shotPowerRef.current = 0;
+    powerShotRef.current = false;
+    if (shotTimerRef.current) clearTimeout(shotTimerRef.current);
+    shotTimerRef.current = null;
+    emitIntent();
+  }, [attacking, emitIntent]);
+
+  const actions: readonly ActionButtonDefinition[] =
+    passLabel === "Restart"
+      ? [{ action: "pass", label: passLabel, primary: true }]
+      : attacking
+        ? ATTACK_ACTIONS
+        : DEFEND_ACTIONS;
+  const controlStyle = {
+    "--ngwu-control-opacity": preferences.buttonOpacity,
+    "--ngwu-control-scale": preferences.layout === "compact" ? 0.88 : 1,
+  } as CSSProperties;
 
   return (
-    <div className="ngwu-local-controls" role="group" aria-label="Local pitch controls">
-      <div className="ngwu-control-dpad" role="group" aria-label="Movement controls">
-        <button type="button" aria-label="Move up" {...holdProps(normalizeMoveIntent(0, -1))}>
-          Up
-        </button>
-        <button type="button" aria-label="Move left" {...holdProps(normalizeMoveIntent(-1, 0))}>
-          Left
-        </button>
-        <button type="button" aria-label="Stop movement" onClick={releaseTouchMove}>
-          Stop
-        </button>
-        <button type="button" aria-label="Move right" {...holdProps(normalizeMoveIntent(1, 0))}>
-          Right
-        </button>
-        <button type="button" aria-label="Move down" {...holdProps(normalizeMoveIntent(0, 1))}>
-          Down
-        </button>
-      </div>
-      <div className="ngwu-control-actions" role="group" aria-label="Action controls">
-        <button type="button" onClick={() => triggerAction("switch")}>Switch</button>
-        <button type="button" onClick={() => triggerAction("pass")}>{passLabel}</button>
-        <button type="button" onClick={() => triggerAction("shoot")}>Shoot</button>
-        <button type="button" onClick={() => triggerAction("tackle")}>Tackle</button>
-      </div>
+    <div
+      className={`ngwu-local-controls ngwu-control-hud ngwu-control-hud--${attacking ? "attack" : "defend"}`}
+      role="group"
+      aria-label="Gameplay controls"
+      style={controlStyle}
+      data-layout={preferences.layout}
+    >
+      <details className="ngwu-control-settings">
+        <summary aria-label="Control settings">⚙</summary>
+        <div className="ngwu-control-settings-panel">
+          <strong>Control settings</strong>
+          <label>
+            <span>Button size</span>
+            <select
+              value={preferences.layout}
+              onChange={(event) =>
+                updatePreferences({
+                  layout: event.target.value === "compact" ? "compact" : "standard",
+                })
+              }
+            >
+              <option value="standard">Standard</option>
+              <option value="compact">Compact</option>
+            </select>
+          </label>
+          <label>
+            <span>Button opacity</span>
+            <input
+              type="range"
+              min="0.35"
+              max="1"
+              step="0.05"
+              value={preferences.buttonOpacity}
+              onChange={(event) =>
+                updatePreferences({
+                  buttonOpacity: Number(event.target.value),
+                })
+              }
+            />
+          </label>
+          <label>
+            <span>Joystick sensitivity</span>
+            <input
+              type="range"
+              min="0.5"
+              max="1.5"
+              step="0.1"
+              value={preferences.joystickSensitivity}
+              onChange={(event) =>
+                updatePreferences({
+                  joystickSensitivity: Number(event.target.value),
+                })
+              }
+            />
+          </label>
+          <label className="ngwu-control-setting-toggle">
+            <span>Haptic feedback</span>
+            <input
+              type="checkbox"
+              checked={preferences.hapticsEnabled}
+              onChange={(event) =>
+                updatePreferences({ hapticsEnabled: event.target.checked })
+              }
+            />
+          </label>
+          <label className="ngwu-control-setting-toggle">
+            <span>Show touch controls</span>
+            <input
+              type="checkbox"
+              checked={preferences.controlsVisible}
+              onChange={(event) =>
+                updatePreferences({ controlsVisible: event.target.checked })
+              }
+            />
+          </label>
+          <button
+            type="button"
+            className="ngwu-control-settings-reset"
+            onClick={() => setPreferences({ ...DEFAULT_CONTROL_PREFERENCES })}
+          >
+            Reset defaults
+          </button>
+        </div>
+      </details>
+
+      {preferences.controlsVisible ? (
+        <>
+          <VirtualJoystick
+            sensitivity={preferences.joystickSensitivity}
+            cancelToken={cancelToken}
+            onMove={handleJoystickMove}
+          />
+          <div
+            className="ngwu-control-action-cluster"
+            key={attacking ? "attack" : "defend"}
+            role="group"
+            aria-label={attacking ? "Attacking actions" : "Defending actions"}
+          >
+            <span className="ngwu-control-context">
+              {attacking ? "ATTACK" : "DEFEND"}
+            </span>
+            {actions.map(({ action, label, primary }) => (
+              <ControlActionButton
+                key={action}
+                action={action}
+                label={action === "pass" ? passLabel : label}
+                primary={primary}
+                pressed={intent.action[action]}
+                cancelToken={cancelToken}
+                onPress={handleActionPress}
+                onRelease={handleActionRelease}
+                onShot={handleShot}
+              />
+            ))}
+          </div>
+        </>
+      ) : null}
       <p className="ngwu-control-hint">
-        Move with WASD or arrow keys, {passLabel === "Pass" ? "pass" : "restart"} with
-        Space/P, shoot with F, tackle with E, and switch with Q.
+        Move with the joystick or WASD/arrow keys. Hold Shoot to charge; hold
+        and swipe Shoot for a power shot.
       </p>
     </div>
   );

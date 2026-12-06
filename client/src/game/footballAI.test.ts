@@ -59,7 +59,14 @@ describe("football AI", () => {
     );
     const supportDecision = first.find((decision) => decision.actorId === homeSupport.id);
 
-    expect(supportDecision?.move).toEqual({ x: 1, y: 1 });
+    expect(supportDecision?.move.x).toBeGreaterThan(0);
+    expect(supportDecision?.move.y).toBeGreaterThan(0);
+    expect(
+      Math.hypot(
+        supportDecision?.move.x ?? 0,
+        supportDecision?.move.y ?? 0
+      )
+    ).toBeCloseTo(1);
     expect(supportDecision).toEqual(second.find((decision) => decision.actorId === homeSupport.id));
     expect(first.find((decision) => decision.actorId === away.id)?.move.x).toBe(-1);
   });
@@ -94,6 +101,36 @@ describe("football AI", () => {
     );
     expect(attack.find((decision) => decision.actorId === nearGoalAway.id)?.action.shoot)
       .toBe(true);
+  });
+
+  it("sends a second teammate to press only when assistance is requested", () => {
+    const thirdDefender = { ...homeCarrier, id: "home-3", x: 48 };
+    const carryingAway = ballFor(away.id, { x: away.x, y: away.y });
+    const actors = [homeCarrier, homeSupport, thirdDefender, away];
+    const withoutRequest = decideFootballAI(
+      actors,
+      carryingAway,
+      "A",
+      homeCarrier.id,
+      bounds
+    );
+    const withRequest = decideFootballAI(
+      actors,
+      carryingAway,
+      "A",
+      homeCarrier.id,
+      bounds,
+      true
+    );
+    const supportWithoutRequest = withoutRequest.find(
+      ({ actorId }) => actorId === homeSupport.id
+    );
+    const supportWithRequest = withRequest.find(
+      ({ actorId }) => actorId === homeSupport.id
+    );
+
+    expect(supportWithoutRequest?.move.x).toBeLessThan(0);
+    expect(supportWithRequest?.move.x).toBeGreaterThan(0);
   });
 
   it("selects the receiver on teammate possession and the nearest defender after a turnover", () => {

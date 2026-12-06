@@ -59,6 +59,7 @@ export interface PhaserPitchProps {
   initialKickoffTeam?: TeamSide;
   isMatchFinished?: boolean;
   onMatchStateChange?: (state: MatchState) => void;
+  onPossessionChange?: (teamId: TeamSide | null) => void;
 }
 
 export function PhaserPitch({
@@ -72,6 +73,7 @@ export function PhaserPitch({
   initialKickoffTeam = "A",
   isMatchFinished = false,
   onMatchStateChange,
+  onPossessionChange,
 }: PhaserPitchProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<Game | null>(null);
@@ -81,6 +83,7 @@ export function PhaserPitch({
   const lineupsRef = useRef(lineups);
   const isMatchFinishedRef = useRef(isMatchFinished);
   const onMatchStateChangeRef = useRef(onMatchStateChange);
+  const onPossessionChangeRef = useRef(onPossessionChange);
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
@@ -96,7 +99,8 @@ export function PhaserPitch({
     lineupsRef.current = lineups;
     isMatchFinishedRef.current = isMatchFinished;
     onMatchStateChangeRef.current = onMatchStateChange;
-  }, [isMatchFinished, lineups, mode, onMatchStateChange]);
+    onPossessionChangeRef.current = onPossessionChange;
+  }, [isMatchFinished, lineups, mode, onMatchStateChange, onPossessionChange]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -130,6 +134,7 @@ export function PhaserPitch({
           private statusText?: GameObjects.Text;
           private eventText?: GameObjects.Text;
           private lastEventMessage = "Move near the ball to take possession";
+          private lastReportedPossessionTeam: TeamSide | null | undefined;
           private lastLineupSignature = "";
           private lastReportedMatchState = "";
 
@@ -252,6 +257,14 @@ export function PhaserPitch({
               this.reportMatchState(true);
             }
             this.updateHud();
+            const initialCarrier = this.playerEntities.find(
+              (player) => player.id === this.footballState.ball.carrierId
+            );
+            this.reportPossession(
+              initialCarrier?.teamId === "A" || initialCarrier?.teamId === "B"
+                ? initialCarrier.teamId
+                : null
+            );
           }
 
           update(time: number, delta: number): void {
@@ -336,7 +349,7 @@ export function PhaserPitch({
                 move,
                 delta / 1000,
                 FIELD_BOUNDS,
-                170,
+                control.action.sprint ? 230 : 170,
                 obstacles
               );
               this.playerEntities[controlledIndex] = {
@@ -352,7 +365,8 @@ export function PhaserPitch({
               this.footballState.ball,
               playerTeam,
               this.controlledPlayerId,
-              FIELD_BOUNDS
+              FIELD_BOUNDS,
+              control.action.secondDefender
             );
             for (const decision of aiDecisions) {
               const playerIndex = initialActors.findIndex(
@@ -477,7 +491,21 @@ export function PhaserPitch({
               this.footballState.ball.position.x,
               this.footballState.ball.position.y
             );
+            const carrier = this.playerEntities.find(
+              (player) => player.id === this.footballState.ball.carrierId
+            );
+            this.reportPossession(
+              carrier?.teamId === "A" || carrier?.teamId === "B"
+                ? carrier.teamId
+                : null
+            );
             this.updateHud();
+          }
+
+          private reportPossession(teamId: TeamSide | null): void {
+            if (teamId === this.lastReportedPossessionTeam) return;
+            this.lastReportedPossessionTeam = teamId;
+            onPossessionChangeRef.current?.(teamId);
           }
 
           private drawPrototypeGoals(width: number, height: number, inset: number) {
@@ -712,11 +740,22 @@ export function PhaserPitch({
                 case "pass":
                   this.lastEventMessage = `Pass by Team ${event.teamId}`;
                   break;
+                case "through-pass":
+                  this.lastEventMessage = `Through ball by Team ${event.teamId}`;
+                  break;
                 case "shot":
-                  this.lastEventMessage = `Shot by Team ${event.teamId}`;
+                  this.lastEventMessage = event.powerShot
+                    ? `Power shot by Team ${event.teamId}`
+                    : `Shot by Team ${event.teamId}`;
                   break;
                 case "tackle":
                   this.lastEventMessage = `Tackle by Team ${event.teamId}`;
+                  break;
+                case "slide-tackle":
+                  this.lastEventMessage = `Slide tackle by Team ${event.teamId}`;
+                  break;
+                case "clearance":
+                  this.lastEventMessage = `Clearance by Team ${event.teamId}`;
                   break;
                 case "goal-detected":
                   this.lastEventMessage = "Goal detected";

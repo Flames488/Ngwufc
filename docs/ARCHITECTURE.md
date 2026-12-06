@@ -24,19 +24,20 @@
   - Server unit/integration tests cover session creation, invalid and oversized requests, rate limiting, and in-memory store behavior. Load testing has not been run.
 ### Implemented and Tested (Stages 4–6)
 - **Stage 4:** The React-owned Phaser pitch uses a responsive 960x540 field with `FIT` scaling and WebGL/Canvas selection; game instances are destroyed on unmount and skipped in jsdom.
-- **Stage 5:** Keyboard and touch controls emit the shared `LocalControlIntent` interface for movement and momentary actions.
+- **Stage 5:** Keyboard and touch inputs emit the shared `LocalControlIntent` interface. Movement is a normalized analogue vector; touch controls use a fixed-position 360-degree joystick with dead-zone and sensitivity handling. Circular attack/defend HUD layouts expose persistent local preferences for size, opacity, sensitivity, haptics, and visibility.
 - **Stage 6:** Player motion uses a pure entity state, normalized frame-delta stepping, normalized diagonal movement, collision handling, and pitch-boundary clamping. The Phaser scene uses roster-specific sprites with idle/running animation; training includes controllable players and AI actors, while local match mode renders the selected 4v4 lineups.
 
 ### Implemented and Tested (Stage 7)
 - **Stage 7:**
-  - `client/src/game/footballEngine.ts` is a Phaser-independent deterministic simulation core for ball acceleration, speed-limited movement, friction, possession, receiving/interceptions, directional pass/shot actions, tackles, and boundary/goal-mouth detection.
-  - Simulation uses bounded substeps for stable local collision pickup. Keyboard and touch action intents share the same engine interface; action edges prevent repeated kicks while a control is held.
+  - `client/src/game/footballEngine.ts` is a Phaser-independent deterministic simulation core for ball acceleration, speed-limited movement, friction, possession, receiving/interceptions, directional passes/shots, through-passes, charged/power shots, standing and sliding tackles, defensive clearances, and boundary/goal-mouth detection.
+  - Sliding tackles use a per-player cooldown; power shots require a charged input and the client only arms one after a deliberate hold-and-swipe gesture. Through-passes are rejected when there is no eligible forward teammate.
+  - Bounded substeps keep local collision pickup stable. Keyboard and touch action intents share the same engine interface; action edges prevent repeated kicks while a control is held. Phaser applies sprint speed to the selected player and reports possession changes to the HUD.
   - Training mode retains its small practice group. Match mode uses the same engine with eight roster-based actors and shared pitch geometry.
   - Goal-mouth geometry remains a prototype; authoritative online play is not implemented.
 
 ### Implemented and Tested (Stage 8)
 - **Stage 8:**
-  - `client/src/game/footballAI.ts` provides deterministic support positioning, defensive cover, opponent pursuit/pressure, AI tackles/shots, and possession-based control selection.
+  - `client/src/game/footballAI.ts` provides deterministic support positioning, defensive cover, opponent pursuit/pressure, AI tackles/shots, an input-requested second defender, and possession-based control selection.
   - In 4v4 mode, an outfield defender presses while teammates cover space; goalkeeper AI tracks danger near its goal. Movement uses the bounded player collision path.
   - AI passing and advanced tactical play are not implemented.
 

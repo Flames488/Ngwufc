@@ -10,6 +10,12 @@ export interface Vector2 {
   readonly y: number;
 }
 
+function attackDirection(teamId: string, facing: Vector2): number {
+  if (teamId === "A") return 1;
+  if (teamId === "B") return -1;
+  return facing.x < 0 ? -1 : 1;
+}
+
 export interface FootballActor {
   readonly id: string;
   readonly teamId: string;
@@ -57,6 +63,7 @@ export interface FootballEngineState {
   readonly ball: FootballBallState;
   readonly previousActions: LocalActionIntent;
   readonly previousActorActions: Readonly<Record<string, LocalActionIntent>>;
+  readonly slideCooldownSecondsByPlayer: Readonly<Record<string, number>>;
 }
 
 export type FootballEvent =
@@ -80,6 +87,27 @@ export type FootballEvent =
     }
   | {
       readonly type: "shot";
+      readonly playerId: string;
+      readonly teamId: string;
+      readonly direction: Vector2;
+      readonly power: number;
+      readonly powerShot: boolean;
+    }
+  | {
+      readonly type: "through-pass";
+      readonly playerId: string;
+      readonly teamId: string;
+      readonly targetPlayerId: string;
+      readonly direction: Vector2;
+    }
+  | {
+      readonly type: "slide-tackle";
+      readonly playerId: string;
+      readonly teamId: string;
+      readonly targetId: string;
+    }
+  | {
+      readonly type: "clearance";
       readonly playerId: string;
       readonly teamId: string;
       readonly direction: Vector2;
@@ -112,12 +140,21 @@ const BALL_FRICTION = 210;
 const MAX_BALL_SPEED = 680;
 const PASS_ACCELERATION = 2_500;
 const SHOT_ACCELERATION = 5_800;
+const POWER_SHOT_ACCELERATION = 7_200;
+const CLEARANCE_ACCELERATION = 6_200;
 const TACKLE_ACCELERATION = 2_800;
+const SLIDE_TACKLE_ACCELERATION = 3_900;
 const PASS_ACCELERATION_SECONDS = 0.1;
 const SHOT_ACCELERATION_SECONDS = 0.1;
+const POWER_SHOT_ACCELERATION_SECONDS = 0.16;
+const CLEARANCE_ACCELERATION_SECONDS = 0.14;
 const TACKLE_ACCELERATION_SECONDS = 0.07;
+const SLIDE_TACKLE_ACCELERATION_SECONDS = 0.09;
+const SLIDE_TACKLE_COOLDOWN_SECONDS = 1.25;
+const MIN_POWER_SHOT_CHARGE = 0.65;
 const PICKUP_BLOCK_SECONDS = 0.18;
 const TACKLE_REACH = 20;
+const SLIDE_TACKLE_REACH = 52;
 const BALL_RADIUS = 9;
 const MAX_FRAME_SECONDS = 0.25;
 const MAX_SUBSTEP_SECONDS = 1 / 120;
@@ -141,12 +178,10 @@ export function createFootballEngineState(
       status: "inPlay",
     },
     previousActions: {
-      pass: false,
-      shoot: false,
-      tackle: false,
-      switch: false,
+      ...IDLE_CONTROL_INTENT.action,
     },
     previousActorActions: {},
+    slideCooldownSecondsByPlayer: {},
   };
 }
 
@@ -202,6 +237,15 @@ export function stepFootballEngine(
   const events: FootballEvent[] = [];
   let ball = state.ball;
   const previousActorActions: Record<string, LocalActionIntent> = {};
+  const stepSeconds = Math.min(elapsedSeconds, MAX_FRAME_SECONDS);
+  const slideCooldownSecondsByPlayer = Object.fromEntries(
+    Object.entries(state.slideCooldownSecondsByPlayer).flatMap(
+      ([playerId, seconds]) => {
+        const remaining = Math.max(0, seconds - stepSeconds);
+        return remaining > 0 ? [[playerId, remaining]] : [];
+      }
+    )
+  );
 
   if (ball.status === "inPlay") {
     const orderedActorIntents = [
@@ -236,24 +280,70 @@ export function stepFootballEngine(
       const pressed = (action: keyof LocalActionIntent) =>
         actorControl.intent.action[action] && !previous[action];
 
-      if (pressed("tackle")) {
+      if (pressed("slide")) {
+        if (!(slideCooldownSecondsByPlayer[actor.id] > 0)) {
+          ball = applySlideTackle(ball, actors, actor, events);
+          slideCooldownSecondsByPlayer[actor.id] =
+            SLIDE_TACKLE_COOLDOWN_SECONDS;
+        }
+      } else if (pressed("tackle")) {
         ball = applyTackle(ball, actors, actor, events);
-      } else if (
-        pressed("shoot") &&
-        ball.carrierId === actor.id
-      ) {
-        ball = kickBall(
-          ball,
-          actor,
-          SHOT_ACCELERATION,
-          SHOT_ACCELERATION_SECONDS
-        );
-        events.push({
-          type: "shot",
-          playerId: actor.id,
-          teamId: actor.teamId,
-          direction: normalize(actor.facing),
-        });
+      } else if (pressed("clear")) {
+        ball = applyClearance(ball, actors, actor, bounds, events);
+      } else if (pressed("shoot")) {
+        const power = Number.isFinite(actorControl.intent.action.shotPower)
+          ? clamp(actorControl.intent.action.shotPower, 0, 1)
+          : 0.35;
+        const powerShot =
+          actorControl.intent.action.powerShot &&
+          power >= MIN_POWER_SHOT_CHARGE;
+        if (
+          ball.carrierId === actor.id &&
+          (!actorControl.intent.action.powerShot || powerShot)
+        ) {
+          const direction = normalize(actor.facing);
+          ball = kickBall(
+            ball,
+            actor,
+            powerShot
+              ? POWER_SHOT_ACCELERATION * (0.65 + power * 0.45)
+              : SHOT_ACCELERATION * (0.65 + power * 0.7),
+            powerShot
+              ? POWER_SHOT_ACCELERATION_SECONDS
+              : SHOT_ACCELERATION_SECONDS * (0.75 + power * 0.5),
+            direction
+          );
+          events.push({
+            type: "shot",
+            playerId: actor.id,
+            teamId: actor.teamId,
+            direction,
+            power,
+            powerShot,
+          });
+        }
+      } else if (pressed("through")) {
+        const target = findThroughTarget(actor, actors, bounds);
+        if (ball.carrierId === actor.id && target) {
+          const direction = normalize({
+            x: target.position.x - ball.position.x,
+            y: target.position.y - ball.position.y,
+          });
+          ball = kickBall(
+            ball,
+            actor,
+            PASS_ACCELERATION,
+            PASS_ACCELERATION_SECONDS * 1.35,
+            direction
+          );
+          events.push({
+            type: "through-pass",
+            playerId: actor.id,
+            teamId: actor.teamId,
+            targetPlayerId: target.player.id,
+            direction,
+          });
+        }
       } else if (
         pressed("pass") &&
         ball.carrierId === actor.id
@@ -262,7 +352,8 @@ export function stepFootballEngine(
           ball,
           actor,
           PASS_ACCELERATION,
-          PASS_ACCELERATION_SECONDS
+          PASS_ACCELERATION_SECONDS,
+          normalize(actor.facing)
         );
         events.push({
           type: "pass",
@@ -287,25 +378,158 @@ export function stepFootballEngine(
   }
 
   return {
-    state: { ball, previousActions, previousActorActions },
+    state: {
+      ball,
+      previousActions,
+      previousActorActions,
+      slideCooldownSecondsByPlayer,
+    },
     events,
   };
+}
+
+function findThroughTarget(
+  actor: FootballActor,
+  actors: readonly FootballActor[],
+  bounds: PitchBounds
+): { player: FootballActor; position: Vector2 } | null {
+  const direction = attackDirection(actor.teamId, actor.facing);
+  const pitchWidth = bounds.maxX - bounds.minX;
+  const candidate = actors
+    .filter(
+      (teammate) =>
+        teammate.teamId === actor.teamId &&
+        teammate.id !== actor.id &&
+        teammate.role !== "goalkeeper"
+    )
+    .map((teammate) => ({
+      player: teammate,
+      forwardDistance: (teammate.x - actor.x) * direction,
+      lateralDistance: Math.abs(teammate.y - actor.y),
+    }))
+    .filter(
+      ({ forwardDistance, lateralDistance }) =>
+        forwardDistance >= 28 &&
+        forwardDistance <= pitchWidth * 0.55 &&
+        lateralDistance <= pitchWidth * 0.3
+    )
+    .sort(
+      (first, second) =>
+        first.forwardDistance + first.lateralDistance * 0.8 -
+          (second.forwardDistance + second.lateralDistance * 0.8) ||
+        first.player.id.localeCompare(second.player.id)
+    )[0];
+
+  if (!candidate) return null;
+  return {
+    player: candidate.player,
+    position: {
+      x: clamp(
+        candidate.player.x + direction * 92,
+        bounds.minX + actor.radius,
+        bounds.maxX - actor.radius
+      ),
+      y: clamp(
+        candidate.player.y,
+        bounds.minY + actor.radius,
+        bounds.maxY - actor.radius
+      ),
+    },
+  };
+}
+
+function applySlideTackle(
+  ball: FootballBallState,
+  actors: readonly FootballActor[],
+  tackler: FootballActor,
+  events: FootballEvent[]
+): FootballBallState {
+  if (!ball.carrierId || ball.carrierId === tackler.id) return ball;
+  const target = actors.find((actor) => actor.id === ball.carrierId);
+  if (
+    !target ||
+    target.teamId === tackler.teamId ||
+    distanceSquared(tackler, target) >
+      (tackler.radius + target.radius + SLIDE_TACKLE_REACH) ** 2
+  ) {
+    return ball;
+  }
+
+  const direction = normalize(
+    { x: target.x - tackler.x, y: target.y - tackler.y },
+    tackler.facing
+  );
+  events.push({
+    type: "slide-tackle",
+    playerId: tackler.id,
+    teamId: tackler.teamId,
+    targetId: target.id,
+  });
+  return {
+    ...ball,
+    velocity: ZERO,
+    carrierId: null,
+    lastTouchTeamId: tackler.teamId,
+    pickupBlockedPlayerId: target.id,
+    pickupBlockedSeconds: PICKUP_BLOCK_SECONDS,
+    acceleration: {
+      x: direction.x * SLIDE_TACKLE_ACCELERATION,
+      y: direction.y * SLIDE_TACKLE_ACCELERATION,
+    },
+    accelerationSeconds: SLIDE_TACKLE_ACCELERATION_SECONDS,
+  };
+}
+
+function applyClearance(
+  ball: FootballBallState,
+  actors: readonly FootballActor[],
+  actor: FootballActor,
+  bounds: PitchBounds,
+  events: FootballEvent[]
+): FootballBallState {
+  const directionX = attackDirection(actor.teamId, actor.facing);
+  const inDefensiveThird =
+    directionX > 0
+      ? actor.x <= bounds.minX + (bounds.maxX - bounds.minX) * 0.35
+      : actor.x >= bounds.maxX - (bounds.maxX - bounds.minX) * 0.35;
+  const carrier = actors.find((candidate) => candidate.id === ball.carrierId);
+  const hasTeammatePossession =
+    carrier !== undefined && carrier.teamId === actor.teamId;
+  const withinReach =
+    distanceSquared(actor, ball.position) <=
+    (actor.radius + ball.radius + 32) ** 2;
+  if (!inDefensiveThird || hasTeammatePossession || !withinReach) return ball;
+
+  const direction = { x: directionX, y: 0 };
+  events.push({
+    type: "clearance",
+    playerId: actor.id,
+    teamId: actor.teamId,
+    direction,
+  });
+  return kickBall(
+    ball,
+    actor,
+    CLEARANCE_ACCELERATION,
+    CLEARANCE_ACCELERATION_SECONDS,
+    direction
+  );
 }
 
 function kickBall(
   ball: FootballBallState,
   actor: FootballActor,
   accelerationPower: number,
-  accelerationSeconds: number
+  accelerationSeconds: number,
+  kickDirection = normalize(actor.facing)
 ): FootballBallState {
-  const direction = normalize(actor.facing);
   const offset = actor.radius + ball.radius + 4;
 
   return {
     ...ball,
     position: {
-      x: actor.x + direction.x * offset,
-      y: actor.y + direction.y * offset,
+      x: actor.x + kickDirection.x * offset,
+      y: actor.y + kickDirection.y * offset,
     },
     velocity: ZERO,
     carrierId: null,
@@ -313,8 +537,8 @@ function kickBall(
     pickupBlockedPlayerId: actor.id,
     pickupBlockedSeconds: PICKUP_BLOCK_SECONDS,
     acceleration: {
-      x: direction.x * accelerationPower,
-      y: direction.y * accelerationPower,
+      x: kickDirection.x * accelerationPower,
+      y: kickDirection.y * accelerationPower,
     },
     accelerationSeconds,
   };

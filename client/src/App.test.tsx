@@ -64,8 +64,12 @@ describe("NGWU FC guest-first public and game navigation", () => {
     expect(await screen.findByRole("img", {
       name: "NGWU FC local training pitch for Team A",
     })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Move up" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Pass" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", {
+        name: "Move player with the 360-degree joystick",
+      })
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Tackle" })).toBeTruthy();
     expect(screen.getByText("GUEST SESSION ACTIVE")).toBeTruthy();
     expect(screen.queryByText(/Local Match Setup/i)).toBeNull();
     expect(fetchMock).toHaveBeenCalledWith(

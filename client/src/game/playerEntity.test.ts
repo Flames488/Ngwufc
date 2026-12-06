@@ -25,6 +25,17 @@ describe("player entity movement", () => {
     expect(player.y).toBeCloseTo(390.208, 3);
   });
 
+  it("preserves partial analog-stick magnitude", () => {
+    const player = stepPlayerEntity(
+      { x: 480, y: 270, radius: 18 },
+      { x: 0.5, y: 0 },
+      1,
+      bounds
+    );
+    expect(player.x).toBe(565);
+    expect(player.y).toBe(270);
+  });
+
   it("clamps at the pitch boundary", () => {
     const player = stepPlayerEntity(
       { x: 950, y: 520, radius: 18 },

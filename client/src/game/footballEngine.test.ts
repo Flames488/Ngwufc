@@ -130,6 +130,68 @@ describe("football engine", () => {
       .toBeLessThan(120);
   });
 
+  it("charges shots and rejects undercharged power-shot gestures", () => {
+    const state = {
+      ...createFootballEngineState({ x: home.x, y: home.y }),
+      ball: {
+        ...createFootballEngineState({ x: home.x, y: home.y }).ball,
+        carrierId: home.id,
+      },
+    };
+    const rejected = step(
+      state,
+      [home, away],
+      intent({ shoot: true, shotPower: 0.4, powerShot: true })
+    );
+    expect(rejected.events.some((event) => event.type === "shot")).toBe(false);
+    expect(rejected.state.ball.carrierId).toBe(home.id);
+
+    const powered = step(
+      state,
+      [home, away],
+      intent({ shoot: true, shotPower: 0.9, powerShot: true })
+    );
+    expect(powered.events).toContainEqual(
+      expect.objectContaining({
+        type: "shot",
+        playerId: home.id,
+        power: 0.9,
+        powerShot: true,
+      })
+    );
+    expect(powered.state.ball.velocity.x).toBeGreaterThan(0);
+  });
+
+  it("plays a through-ball only when a forward teammate is available", () => {
+    const state = {
+      ...createFootballEngineState({ x: home.x, y: home.y }),
+      ball: {
+        ...createFootballEngineState({ x: home.x, y: home.y }).ball,
+        carrierId: home.id,
+      },
+    };
+    const teammate = { ...home, id: "home-2", x: 60 };
+    const throughBall = step(
+      state,
+      [home, teammate, away],
+      intent({ through: true })
+    );
+    expect(throughBall.events).toContainEqual(
+      expect.objectContaining({
+        type: "through-pass",
+        playerId: home.id,
+        targetPlayerId: teammate.id,
+      })
+    );
+    expect(throughBall.state.ball.velocity.x).toBeGreaterThan(0);
+
+    const rejected = step(state, [home, away], intent({ through: true }));
+    expect(rejected.events.some((event) => event.type === "through-pass")).toBe(
+      false
+    );
+    expect(rejected.state.ball.carrierId).toBe(home.id);
+  });
+
   it("receives a moving pass and reports an opposing-team interception", () => {
     const state = createFootballEngineState({ x: 48, y: 50 });
     const approaching = {
@@ -170,6 +232,87 @@ describe("football engine", () => {
       teamId: "A",
       targetId: away.id,
     });
+  });
+
+  it("slides at a longer range and enforces a per-player cooldown", () => {
+    const distantOpponent = { ...away, x: 90 };
+    const carrying = {
+      ...createFootballEngineState({
+        x: distantOpponent.x,
+        y: distantOpponent.y,
+      }),
+      ball: {
+        ...createFootballEngineState({
+          x: distantOpponent.x,
+          y: distantOpponent.y,
+        }).ball,
+        carrierId: distantOpponent.id,
+      },
+    };
+    const first = step(
+      carrying,
+      [home, distantOpponent],
+      intent({ slide: true })
+    );
+    expect(first.events).toContainEqual({
+      type: "slide-tackle",
+      playerId: home.id,
+      teamId: "A",
+      targetId: distantOpponent.id,
+    });
+    expect(first.state.ball.carrierId).toBeNull();
+    expect(first.state.slideCooldownSecondsByPlayer[home.id]).toBeGreaterThan(0);
+
+    const readyAgain = {
+      ...first.state,
+      ball: { ...first.state.ball, carrierId: distantOpponent.id },
+      previousActions: IDLE_CONTROL_INTENT.action,
+    };
+    const blocked = step(
+      readyAgain,
+      [home, distantOpponent],
+      intent({ slide: true })
+    );
+    expect(blocked.events.some((event) => event.type === "slide-tackle")).toBe(
+      false
+    );
+    expect(blocked.state.ball.carrierId).toBe(distantOpponent.id);
+  });
+
+  it("clears the ball only from the defensive third and within reach", () => {
+    const closeOpponent = { ...away, x: 12 };
+    const carrying = {
+      ...createFootballEngineState({ x: closeOpponent.x, y: closeOpponent.y }),
+      ball: {
+        ...createFootballEngineState({ x: closeOpponent.x, y: closeOpponent.y })
+          .ball,
+        carrierId: closeOpponent.id,
+      },
+    };
+    const cleared = step(
+      carrying,
+      [home, closeOpponent],
+      intent({ clear: true })
+    );
+    expect(cleared.events).toContainEqual(
+      expect.objectContaining({
+        type: "clearance",
+        playerId: home.id,
+        teamId: "A",
+        direction: { x: 1, y: 0 },
+      })
+    );
+    expect(cleared.state.ball.carrierId).toBeNull();
+
+    const outOfZone = step(
+      carrying,
+      [{ ...home, x: 60 }, closeOpponent],
+      intent({ clear: true })
+    );
+    expect(outOfZone.events.some((event) => event.type === "clearance")).toBe(
+      false
+    );
+    expect(outOfZone.state.ball.carrierId).toBe(closeOpponent.id);
   });
 
   it("processes an AI tackle once while its action remains held", () => {

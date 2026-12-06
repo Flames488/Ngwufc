@@ -18,7 +18,8 @@ export function decideFootballAI(
   ball: FootballBallState,
   controlledTeamId: string,
   controlledPlayerId: string,
-  bounds: PitchBounds
+  bounds: PitchBounds,
+  requestSecondDefender = false
 ): readonly FootballAIDecision[] {
   if (ball.status !== "inPlay") return [];
 
@@ -41,6 +42,21 @@ export function decideFootballAI(
     ),
     pressureTarget
   );
+  const secondDefenderId =
+    requestSecondDefender &&
+    carrier !== undefined &&
+    carrier.teamId !== controlledTeamId
+      ? nearestActorId(
+          actors.filter(
+            (actor) =>
+              actor.teamId === controlledTeamId &&
+              actor.id !== controlledPlayerId &&
+              actor.id !== controlledTeamPressingPlayer &&
+              actor.role !== "goalkeeper"
+          ),
+          carrier
+        )
+      : null;
 
   return actors
     .filter((actor) => actor.id !== controlledPlayerId)
@@ -55,7 +71,8 @@ export function decideFootballAI(
         pitchCenterY,
         bounds,
         controlledTeamPressingPlayer,
-        opposingPressingPlayer
+        opposingPressingPlayer,
+        secondDefenderId
       );
       const nearGoal =
         carrier?.id === actor.id &&
@@ -72,10 +89,9 @@ export function decideFootballAI(
         actorId: actor.id,
         move: moveToward(actor, target),
         action: {
-          pass: false,
+          ...IDLE_CONTROL_INTENT.action,
           shoot: nearGoal,
           tackle: opponentInReach,
-          switch: false,
         },
       };
     });
@@ -123,7 +139,8 @@ function getTarget(
   pitchCenterY: number,
   bounds: PitchBounds,
   controlledTeamPressingPlayer: string | null,
-  opposingPressingPlayer: string | null
+  opposingPressingPlayer: string | null,
+  secondDefenderId: string | null
 ) {
   if (carrier?.id === actor.id) {
     const goalX = attackDirection > 0 ? bounds.maxX : bounds.minX;
@@ -141,6 +158,14 @@ function getTarget(
 
   if (actor.role === "goalkeeper") {
     return goalkeeperTarget(actor, ball.position, pitchCenterY, bounds);
+  }
+
+  if (
+    actor.id === secondDefenderId &&
+    carrier !== undefined &&
+    carrier.teamId !== actor.teamId
+  ) {
+    return { x: carrier.x, y: carrier.y };
   }
 
   if (!carrier) {

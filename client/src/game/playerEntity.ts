@@ -31,10 +31,10 @@ export function stepPlayerEntity(
 ): PlayerEntityState {
   if (elapsedSeconds <= 0) return state;
 
-  const diagonalScale =
-    move.x !== 0 && move.y !== 0 ? Math.sqrt(0.5) : 1;
-  const nextX = state.x + move.x * speed * diagonalScale * elapsedSeconds;
-  const nextY = state.y + move.y * speed * diagonalScale * elapsedSeconds;
+  const magnitude = Math.hypot(move.x, move.y);
+  const inputScale = magnitude > 1 ? 1 / magnitude : 1;
+  const nextX = state.x + move.x * inputScale * speed * elapsedSeconds;
+  const nextY = state.y + move.y * inputScale * speed * elapsedSeconds;
 
   let next = {
     ...state,
