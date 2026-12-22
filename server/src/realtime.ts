@@ -1,8 +1,10 @@
 import type { Server as HttpServer } from "node:http";
+import { monitorEventLoopDelay, performance } from "node:perf_hooks";
 import { Server } from "socket.io";
 import type {
   OnlineRoomResponse,
   OnlineRoomSnapshot,
+  OnlineRoomTick,
 } from "@ngwu/game-core";
 import { FixedWindowRateLimiter } from "./rateLimit.js";
 import { GameRoomManager } from "./gameRooms.js";
@@ -24,6 +26,7 @@ interface ClientToServerEvents {
 
 interface ServerToClientEvents {
   "room:state": (snapshot: OnlineRoomSnapshot) => void;
+  "room:tick": (tick: OnlineRoomTick) => void;
   "room:reconnected": (response: OnlineRoomResponse) => void;
   "room:closed": (payload: { readonly reason: string }) => void;
 }
@@ -40,6 +43,25 @@ interface RateWindow {
 
 export interface RealtimeService {
   close(): Promise<void>;
+  getMetrics(): RealtimeMetrics;
+}
+
+export interface RealtimeMetrics {
+  readonly tickDurationMs: MetricSummary;
+  readonly tickIntervalMs: MetricSummary;
+  readonly simulationDurationMs: MetricSummary;
+  readonly broadcastDurationMs: MetricSummary;
+  readonly eventLoopDelayMs: {
+    readonly p95: number | null;
+    readonly max: number | null;
+  };
+}
+
+interface MetricSummary {
+  readonly count: number;
+  readonly p50: number | null;
+  readonly p95: number | null;
+  readonly max: number | null;
 }
 
 export function attachRealtime(
@@ -49,6 +71,13 @@ export function attachRealtime(
   const rooms = new GameRoomManager();
   const rateWindows = new Map<string, RateWindow>();
   const connectionLimiter = new FixedWindowRateLimiter(60, 60_000);
+  const tickDurations: number[] = [];
+  const tickIntervals: number[] = [];
+  const simulationDurations: number[] = [];
+  const broadcastDurations: number[] = [];
+  const metricsEnabled = process.env.NGWU_PERF_METRICS === "1";
+  const eventLoopDelay = monitorEventLoopDelay({ resolution: 20 });
+  if (metricsEnabled) eventLoopDelay.enable();
   const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>(
     httpServer,
     {
@@ -171,24 +200,55 @@ export function attachRealtime(
   });
 
   const tickTimer = setInterval(() => {
+    const tickStartedAt = performance.now();
+    if (metricsEnabled) {
+      recordMetric(tickIntervals, tickStartedAt - lastTickStartedAt);
+    }
+    lastTickStartedAt = tickStartedAt;
+    const simulationStartedAt = performance.now();
     const closedRooms = rooms.advance(1 / 20);
+    if (metricsEnabled) {
+      recordMetric(simulationDurations, performance.now() - simulationStartedAt);
+    }
     for (const code of closedRooms) {
       io.to(code).emit("room:closed", {
         reason:
           "The room expired after inactivity or a disconnect. No match result was recorded.",
       });
     }
+    const broadcastStartedAt = performance.now();
     for (const code of rooms.getRoomCodes()) {
-      const snapshot = rooms.getSnapshot(code);
-      if (snapshot?.status === "playing") io.to(code).emit("room:state", snapshot);
+      const tick = rooms.getTick(code);
+      if (tick) {
+        // Fresh snapshots replace stale ones when a client is temporarily blocked.
+        io.volatile.to(code).emit("room:tick", tick);
+      }
+    }
+    if (metricsEnabled) {
+      recordMetric(broadcastDurations, performance.now() - broadcastStartedAt);
+      recordMetric(tickDurations, performance.now() - tickStartedAt);
     }
   }, 50);
   tickTimer.unref();
+  let lastTickStartedAt = performance.now();
 
   return {
+    getMetrics: () => ({
+      tickDurationMs: summarizeMetrics(tickDurations),
+      tickIntervalMs: summarizeMetrics(tickIntervals),
+      simulationDurationMs: summarizeMetrics(simulationDurations),
+      broadcastDurationMs: summarizeMetrics(broadcastDurations),
+      eventLoopDelayMs: {
+        p95: metricsEnabled
+          ? nanosecondsToMilliseconds(eventLoopDelay.percentile(95))
+          : null,
+        max: metricsEnabled ? nanosecondsToMilliseconds(eventLoopDelay.max) : null,
+      },
+    }),
     close: () =>
       new Promise<void>((resolve) => {
         clearInterval(tickTimer);
+        eventLoopDelay.disable();
         io.close(() => resolve());
       }),
   };
@@ -203,4 +263,32 @@ export function attachRealtime(
     current.count += 1;
     return current.count <= limit;
   }
+}
+
+function recordMetric(samples: number[], value: number): void {
+  samples.push(value);
+  if (samples.length > 1200) samples.shift();
+}
+
+function summarizeMetrics(samples: readonly number[]): MetricSummary {
+  if (samples.length === 0) {
+    return { count: 0, p50: null, p95: null, max: null };
+  }
+  const sorted = [...samples].sort((a, b) => a - b);
+  return {
+    count: sorted.length,
+    p50: percentile(sorted, 0.5),
+    p95: percentile(sorted, 0.95),
+    max: sorted.at(-1) ?? null,
+  };
+}
+
+function percentile(sorted: readonly number[], fraction: number): number | null {
+  if (sorted.length === 0) return null;
+  const index = Math.min(sorted.length - 1, Math.ceil(sorted.length * fraction) - 1);
+  return Number(sorted[index].toFixed(2));
+}
+
+function nanosecondsToMilliseconds(value: number): number | null {
+  return Number.isFinite(value) ? Number((value / 1e6).toFixed(2)) : null;
 }

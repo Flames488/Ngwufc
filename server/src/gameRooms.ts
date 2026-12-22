@@ -26,6 +26,7 @@ import {
   type OnlineGameState,
   type OnlineRoomResponse,
   type OnlineRoomSnapshot,
+  type OnlineRoomTick,
   type TeamSide,
 } from "@ngwu/game-core";
 
@@ -231,6 +232,33 @@ export class GameRoomManager {
     return room ? this.snapshot(room) : null;
   }
 
+  getTick(code: string, serverTime = Date.now()): OnlineRoomTick | null {
+    const room = this.rooms.get(code);
+    const game = room?.status === "playing" ? room.game : null;
+    if (!room || !game || game.match.phase === "finished") return null;
+
+    return {
+      serverTime,
+      // Actor order stays fixed for a room, so ticks omit static player identity.
+      actors: game.actors.map(
+        ({ x, y, facing }) => [x, y, facing.x, facing.y] as const
+      ),
+      ball: [
+        game.engine.ball.position.x,
+        game.engine.ball.position.y,
+        game.engine.ball.carrierId,
+      ],
+      phase: game.match.phase,
+      score: [game.match.score.A, game.match.score.B],
+      elapsedSeconds: game.match.elapsedSeconds,
+      restart: game.match.restart,
+      controlledPlayerIds: [
+        game.controlledPlayerIds.A,
+        game.controlledPlayerIds.B,
+      ],
+    };
+  }
+
   getRoomCodes(): readonly string[] {
     return [...this.rooms.keys()];
   }
@@ -405,7 +433,31 @@ export class GameRoomManager {
           team: seat.team,
           connected: seat.socketId !== null,
         })),
-      game: room.game,
+      game: room.game
+        ? {
+            actors: room.game.actors.map((actor) => ({
+              id: actor.id,
+              teamId: actor.teamId,
+              player: { number: actor.player.number },
+              x: actor.x,
+              y: actor.y,
+              facing: actor.facing,
+            })),
+            engine: {
+              ball: {
+                position: room.game.engine.ball.position,
+                carrierId: room.game.engine.ball.carrierId,
+              },
+            },
+            match: {
+              phase: room.game.match.phase,
+              score: room.game.match.score,
+              elapsedSeconds: room.game.match.elapsedSeconds,
+              restart: room.game.match.restart,
+            },
+            controlledPlayerIds: room.game.controlledPlayerIds,
+          }
+        : null,
     };
   }
 

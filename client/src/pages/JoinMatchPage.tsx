@@ -8,7 +8,11 @@ import {
   type OnlineSeatCredentials,
   type TeamSide,
 } from "@ngwu/game-core";
-import { type OnlineSocket, createOnlineSocket } from "../api/onlineMatch";
+import {
+  applyOnlineRoomTick,
+  type OnlineSocket,
+  createOnlineSocket,
+} from "../api/onlineMatch";
 import { LocalControls } from "../components/game/LocalControls";
 import { OnlinePhaserPitch } from "../components/game/OnlinePhaserPitch";
 import { Badge } from "../components/ui/Badge";
@@ -98,6 +102,9 @@ export function JoinMatchPage({ onNavigate }: JoinMatchPageProps) {
       setActionError(`Unable to connect to the room server: ${error.message}`);
     });
     socket.on("room:state", setSnapshot);
+    socket.on("room:tick", (tick) => {
+      setSnapshot((current) => applyOnlineRoomTick(current, tick));
+    });
     socket.on("room:reconnected", (response) => {
       if (!response.ok) return;
       credentialsRef.current = response.seat;

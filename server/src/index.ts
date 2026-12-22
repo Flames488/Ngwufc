@@ -12,8 +12,15 @@ if (!Number.isInteger(port) || port <= 0) {
 }
 
 const server = createAppServer();
-attachRealtime(server);
+const realtime = attachRealtime(server);
 
 server.listen(port, () => {
   console.log(`NGWU FC server listening on http://localhost:${port}`);
 });
+
+if (process.env.NGWU_PERF_METRICS === "1") {
+  const metricsTimer = setInterval(() => {
+    console.log(`NGWU_PERF ${JSON.stringify(realtime.getMetrics())}`);
+  }, 10_000);
+  metricsTimer.unref();
+}

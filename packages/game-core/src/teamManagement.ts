@@ -26,6 +26,7 @@ export interface TeamLineup {
 export type TeamLineups = Readonly<Record<TeamSide, TeamLineup>>;
 
 export interface LineupActor extends FootballActor {
+  readonly teamId: TeamSide;
   readonly player: RosterPlayer;
   readonly role: LineupRole;
 }

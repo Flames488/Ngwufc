@@ -101,10 +101,25 @@ describe("Socket.IO private matches", () => {
 
     const hostTick = new Promise<{
       game: { match: { phase: string } } | null;
-    }>((resolve) => host.once("room:state", resolve));
+    }>((resolve) =>
+      host.once("room:tick", (tick) =>
+        resolve({
+          game: {
+            match: {
+              phase: tick.phase,
+            },
+          },
+        })
+      )
+    );
     const guestTick = new Promise<{
-      game: { match: { phase: string } } | null;
-    }>((resolve) => guest.once("room:state", resolve));
+      phase: string;
+      actors: readonly unknown[];
+    }>((resolve) =>
+      guest.once("room:tick", (tick) =>
+        resolve({ phase: tick.phase, actors: tick.actors })
+      )
+    );
     const restartTeam = joined.snapshot.game.match.restart?.team;
     if (!restartTeam) throw new Error("Initial kickoff is missing.");
     const kicker = restartTeam === "A" ? host : guest;
@@ -131,7 +146,9 @@ describe("Socket.IO private matches", () => {
     );
     expect(accepted.ok).toBe(true);
     expect((await hostTick).game?.match.phase).toBe("inPlay");
-    expect((await guestTick).game?.match.phase).toBe("inPlay");
+    const guestState = await guestTick;
+    expect(guestState.phase).toBe("inPlay");
+    expect(guestState.actors).toHaveLength(8);
   });
 
   it("restores a seat over a new connection using its reconnect token", async () => {

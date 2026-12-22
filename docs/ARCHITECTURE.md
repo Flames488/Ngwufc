@@ -48,16 +48,17 @@
   - Guest gameplay offers a local 4v4 match without removing training. Team A can make manual substitutions at kickoff and subsequent stoppages; Team B gets a fair starting lineup and is never automatically substituted.
   - Goalkeepers use their feet. Fouls and penalties are disabled in this prototype; player-contact foul triggers remain for playtesting.
 
-### Implemented (Stage 10; device/load verification outstanding)
+### Implemented (Stage 10; Stage 11 validation in progress)
 - **Stage 10:**
   - `packages/game-core/` is the shared Phaser-independent rules, input, player, AI, roster, and match simulation package used by both workspaces.
-  - Socket.IO creates six-character private room codes, allows two guest seats only, validates compact control intents, and broadcasts server-simulated 4v4 state at a fixed 20 Hz tick.
+  - Socket.IO creates six-character private room codes, allows two guest seats only, validates compact control intents, and runs an authoritative 20 Hz simulation loop.
+  - Initial, reconnect, and room-change messages contain compact display snapshots. Periodic `room:tick` messages carry only positional tuples and current ball/match values; volatile delivery avoids queuing superseded frames.
   - Reconnect tokens are generated per seat, stored as SHA-256 digests, and accepted only during the 20-second disconnect grace period. Abandoned and waiting rooms are cleaned up without recording a result after disconnect expiry.
   - The online lobby displays server match snapshots through Phaser; the local match path remains unchanged.
-  - Automated tests cover room capacity, input validation, room creation/join, reconnect and cleanup. Two-device, weak-network, sustained-load, bandwidth and mobile-performance verification remain outstanding.
+  - Automated tests cover room capacity, input validation, room creation/join, reconnect and cleanup. A 120-client synthetic run measured sustained tick/broadcast performance; the p95 tick interval did not meet the 50 ms target. Two-device, weak-network and mobile-performance verification remain outstanding.
 
 ### Planned / Not Yet Implemented or Tested
-- **Stage 11:** Two-device end-to-end testing, weak-network recovery, load and performance measurement, and the approved 3D player prototype.
+- **Stage 11:** The local synthetic load run is recorded but missed the 20 Hz timing budget. Two-device/weak-network verification and Android performance testing remain; the Phaser-compatible 3D rendering approach awaits owner approval.
 - **Persistence (Deferred):** Supabase is deferred until MVP gameplay and persistence requirements justify it.
 - **Load & concurrency verification:** Supporting 100+ concurrent users is an architectural requirement and target; it has **not** yet been load-tested in Stage 1.
 

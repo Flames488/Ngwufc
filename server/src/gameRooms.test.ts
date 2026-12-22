@@ -40,6 +40,25 @@ describe("authoritative private match rooms", () => {
     expect(guest.snapshot.status).toBe("playing");
     expect(guest.snapshot.game?.actors).toHaveLength(8);
     expect(guest.snapshot.game?.actors.filter(({ teamId }) => teamId === "A")).toHaveLength(4);
+    expect(manager.getTick(host.seat.code, 1234)).toMatchObject({
+      serverTime: 1234,
+      actors: expect.arrayContaining([expect.any(Array)]),
+      ball: expect.any(Array),
+    });
+    const snapshotGame = guest.snapshot.game;
+    if (!snapshotGame) throw new Error("Online game snapshot is missing.");
+    expect(Object.keys(snapshotGame.actors[0]?.player ?? {})).toEqual(["number"]);
+    expect(Object.keys(snapshotGame.engine)).toEqual(["ball"]);
+    expect(Object.keys(snapshotGame.engine.ball).sort()).toEqual([
+      "carrierId",
+      "position",
+    ]);
+    expect(Object.keys(snapshotGame.match).sort()).toEqual([
+      "elapsedSeconds",
+      "phase",
+      "restart",
+      "score",
+    ]);
     expect(manager.joinRoom("extra", host.seat.code)).toEqual({
       ok: false,
       error: "That room is unavailable or full.",
@@ -77,6 +96,7 @@ describe("authoritative private match rooms", () => {
     expect(started?.game?.match.score).toEqual({ A: 0, B: 0 });
     expect(manager.endMatch("guest")).toBe(true);
     expect(manager.getSnapshot(host.seat.code)?.game?.match.phase).toBe("finished");
+    expect(manager.getTick(host.seat.code)).toBeNull();
     expect(manager.setInput("guest", idleIntent)).toBe(false);
   });
 

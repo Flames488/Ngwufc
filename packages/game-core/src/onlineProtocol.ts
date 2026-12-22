@@ -1,8 +1,8 @@
 import type { LocalControlIntent } from "./input.js";
-import type { MatchState } from "./matchRules.js";
+import type { MatchRestart, MatchState } from "./matchRules.js";
 import type { LineupActor } from "./teamManagement.js";
-import type { FootballEngineState } from "./footballEngine.js";
-import type { TeamSide } from "./roster.js";
+import type { FootballEngineState, Vector2 } from "./footballEngine.js";
+import type { RosterPlayer, TeamSide } from "./roster.js";
 
 export interface OnlineSeat {
   readonly team: TeamSide;
@@ -16,12 +16,47 @@ export interface OnlineGameState {
   readonly controlledPlayerIds: Readonly<Record<TeamSide, string>>;
 }
 
+export interface OnlineActorSnapshot {
+  readonly id: string;
+  readonly teamId: TeamSide;
+  readonly player: Pick<RosterPlayer, "number">;
+  readonly x: number;
+  readonly y: number;
+  readonly facing: Vector2;
+}
+
+export interface OnlineGameSnapshot {
+  readonly actors: readonly OnlineActorSnapshot[];
+  readonly engine: {
+    readonly ball: {
+      readonly position: Vector2;
+      readonly carrierId: string | null;
+    };
+  };
+  readonly match: Pick<
+    MatchState,
+    "phase" | "score" | "elapsedSeconds" | "restart"
+  >;
+  readonly controlledPlayerIds: Readonly<Record<TeamSide, string>>;
+}
+
 export interface OnlineRoomSnapshot {
   readonly code: string;
   readonly status: "waiting" | "playing";
   readonly serverTime: number;
   readonly seats: readonly OnlineSeat[];
-  readonly game: OnlineGameState | null;
+  readonly game: OnlineGameSnapshot | null;
+}
+
+export interface OnlineRoomTick {
+  readonly serverTime: number;
+  readonly actors: readonly (readonly [x: number, y: number, facingX: number, facingY: number])[];
+  readonly ball: readonly [x: number, y: number, carrierId: string | null];
+  readonly phase: MatchState["phase"];
+  readonly score: readonly [teamA: number, teamB: number];
+  readonly elapsedSeconds: number;
+  readonly restart: MatchRestart | null;
+  readonly controlledPlayerIds: readonly [teamA: string, teamB: string];
 }
 
 export interface OnlineSeatCredentials {
