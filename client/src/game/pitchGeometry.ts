@@ -1,10 +1,1 @@
-import { createPrototypeGoalMouths } from "./footballEngine";
-
-export const FIELD_BOUNDS = {
-  minX: 28,
-  maxX: 932,
-  minY: 28,
-  maxY: 512,
-} as const;
-
-export const PROTOTYPE_GOALS = createPrototypeGoalMouths(FIELD_BOUNDS);
+export * from "@ngwu/game-core";

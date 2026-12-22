@@ -32,8 +32,8 @@ const GAME_MODES = [
   {
     name: "Friend Match",
     description:
-      "Invite friends into private online rooms when account and multiplayer services are connected.",
-    status: "Coming later",
+      "Create a private room as a guest and play the opposing team online.",
+    status: "Playable now",
     number: "04",
   },
 ] as const;
@@ -87,7 +87,7 @@ export function GameDashboardPage({ onNavigate }: GameDashboardPageProps) {
             <span>No account required</span>
           </div>
           <div className="ngwu-dashboard-hero-footnote">
-            <span>STAGE 9</span>
+            <span>STAGE 10</span>
             <span>TRAINING + LOCAL 4V4</span>
             <span>KEYBOARD + TOUCH</span>
           </div>
@@ -168,7 +168,9 @@ export function GameDashboardPage({ onNavigate }: GameDashboardPageProps) {
                   variant="secondary"
                   fullWidth
                   rightIcon={<ChevronRightIcon width={17} height={17} />}
-                  onClick={() => onNavigate("play")}
+                  onClick={() =>
+                    onNavigate(mode.name === "Friend Match" ? "join" : "play")
+                  }
                 >
                   Enter Game
                 </Button>
@@ -213,7 +215,8 @@ export function GameDashboardPage({ onNavigate }: GameDashboardPageProps) {
           <p>
             Local 4v4 play includes score tracking, kickoffs, restart stoppages,
             roster-based lineups, and manual substitutions. Match duration remains
-            undecided; online multiplayer is still in development.
+            undecided; private online rooms are available, with two-device and weak-network
+            verification still outstanding.
           </p>
         </Card>
       </section>

@@ -1,5 +1,6 @@
 import dotenv from "dotenv";
 import { createAppServer } from "./app.js";
+import { attachRealtime } from "./realtime.js";
 
 dotenv.config();
 
@@ -11,6 +12,7 @@ if (!Number.isInteger(port) || port <= 0) {
 }
 
 const server = createAppServer();
+attachRealtime(server);
 
 server.listen(port, () => {
   console.log(`NGWU FC server listening on http://localhost:${port}`);

@@ -33,9 +33,9 @@ export const ROUTE_METADATA: Record<AppRoute, { title: string; description: stri
       "Play NGWU FC's local training experience or a local 4v4 match as a guest. No account is required.",
   },
   join: {
-    title: "Private Match Lobby Preview | NGWU FC",
+    title: "Private Online Match | NGWU FC",
     description:
-      "Preview NGWU FC private room-code creation and validation. Online matches are planned and rooms are not connected yet.",
+      "Create or join a private NGWU FC online 4v4 match as a guest.",
   },
   roster: {
     title: "Official Squad Roster | NGWU FC",

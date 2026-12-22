@@ -10,10 +10,13 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "dotenv": "^16.4.7"
+    "@ngwu/game-core": "0.1.0",
+    "dotenv": "^16.4.7",
+    "socket.io": "^4.8.4"
   },
   "devDependencies": {
     "@types/node": "^22.13.10",
+    "socket.io-client": "^4.8.4",
     "tsx": "^4.19.3"
   }
 }

@@ -199,27 +199,29 @@ describe("NGWU FC guest-first public and game navigation", () => {
     }
   }, 15_000);
 
-  it("opens the multiplayer room preview from the game dashboard", async () => {
+  it("opens the multiplayer lobby and validates private room codes", async () => {
     render(<App />);
 
     const hero = screen.getByRole("region", { name: "NGWU FC Hero" });
     fireEvent.click(within(hero).getByRole("button", { name: /^Play Now$/i }));
     expect(await screen.findByRole("heading", { level: 1, name: "Welcome to NGWU FC" })).toBeTruthy();
-    window.location.hash = "#/join";
-    fireEvent(window, new HashChangeEvent("hashchange"));
+    const friendCard = screen
+      .getByRole("heading", { level: 3, name: "Friend Match" })
+      .closest(".ngwu-dashboard-mode");
+    if (!(friendCard instanceof HTMLElement)) {
+      throw new Error("Friend match card is missing.");
+    }
+    fireEvent.click(within(friendCard).getByRole("button", { name: "Enter Game" }));
 
-    expect(
-      screen.getByRole("heading", { level: 1, name: /Join a Private 1v1 Match/i })
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Play a Friend Online" })).toBeTruthy();
 
     const input = screen.getByLabelText("Room Code");
     fireEvent.change(input, { target: { value: "ab" } });
-    fireEvent.click(screen.getByRole("button", { name: /Validate & Preview Join/i }));
-    expect(screen.getByRole("alert").textContent).toMatch(/4 to 8 character room code/i);
-
-    fireEvent.change(input, { target: { value: "ng4a7k" } });
-    fireEvent.click(screen.getByRole("button", { name: /Validate & Preview Join/i }));
-    expect(screen.getByTestId("preview-room-code").textContent).toBe("NG4A7K");
+    fireEvent.click(screen.getByRole("button", { name: /Join Private Room/i }));
+    expect(screen.getByRole("alert").textContent).toMatch(/6 character room code/i);
+    expect(
+      screen.getByRole("button", { name: /Create Private Room/i })
+    ).toBeTruthy();
   });
 
   it("opens the squad roster inside the game and filters by team and search", async () => {
@@ -308,30 +310,17 @@ describe("NGWU FC guest-first public and game navigation", () => {
     ).toBeTruthy();
   });
 
-  it("handles unavailable clipboard gracefully without falsely reporting Copied", async () => {
-    const originalClipboard = navigator.clipboard;
-    Object.defineProperty(navigator, "clipboard", {
-      value: undefined,
-      configurable: true,
-    });
+  it("does not display placeholder room codes as live rooms", async () => {
+    render(<App />);
+    const hero = screen.getByRole("region", { name: "NGWU FC Hero" });
+    fireEvent.click(within(hero).getByRole("button", { name: /^Play Now$/i }));
+    await screen.findByRole("heading", { level: 1, name: "Welcome to NGWU FC" });
+    window.location.hash = "#/join";
+    fireEvent(window, new HashChangeEvent("hashchange"));
 
-    try {
-      render(<App />);
-      const hero = screen.getByRole("region", { name: "NGWU FC Hero" });
-      fireEvent.click(within(hero).getByRole("button", { name: /^Play Now$/i }));
-      expect(await screen.findByRole("heading", { level: 1, name: "Welcome to NGWU FC" })).toBeTruthy();
-      window.location.hash = "#/join";
-      fireEvent(window, new HashChangeEvent("hashchange"));
-
-      fireEvent.click(screen.getByRole("button", { name: /^Copy$/i }));
-      expect(screen.queryByRole("button", { name: /^Copied$/i })).toBeNull();
-      expect(screen.getByText(/Clipboard access is unavailable/i)).toBeTruthy();
-    } finally {
-      Object.defineProperty(navigator, "clipboard", {
-        value: originalClipboard,
-        configurable: true,
-      });
-    }
+    expect(await screen.findByRole("heading", { level: 1, name: "Play a Friend Online" })).toBeTruthy();
+    expect(screen.queryByTestId("preview-room-code")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Copy$/i })).toBeNull();
   });
 
   it("updates active page when browser hashchange fires", async () => {

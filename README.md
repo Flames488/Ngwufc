@@ -4,10 +4,12 @@ Browser-first, mobile-first top-down small-sided football game inspired by Ngwu 
 
 ## Project Structure
 
-- `client/` — React + TypeScript + Vite frontend (`Phaser` pitch, local controls, and player entity foundations are implemented; `socket.io-client` is deferred to Stage 10).
-- `server/` — Node.js TypeScript backend using Node's built-in `node:http` module for the Stage 3 session API (`socket.io` deferred to Stage 10).
-- `docs/` — Architecture notes and undecided rule tracking.
-- `NGWU_FC_Master_Game_Brief_Gemini_Edition.pdf` & `NGWU_FC_Gemini_CLI_Stage_Execution_Guide.pdf` — Source-of-truth project documentation.
+- `client/` — React + TypeScript + Vite frontend with Phaser local and online match views, touch controls, and guest play.
+- `server/` — Node.js TypeScript HTTP API and Socket.IO server for private server-authoritative 4v4 rooms.
+- `packages/game-core/` — Shared Phaser-independent gameplay simulation and client/server room protocol.
+- `docs/` — Architecture notes, load-testing plan, and project documentation.
+- `docs/NGWU_FC_Master_Game_Brief_3D_Player_Updated.pdf` and
+  `docs/NGWU_FC_Stage_Execution_Guide_3D_Player_Updated.pdf` — Current source-of-truth brief and execution guide.
 
 ## Windows Setup & Commands
 
@@ -26,9 +28,14 @@ Start both `client` and `server` in development:
 npm run dev
 ```
 
+Private online matches require the server and a reachable `CLIENT_ORIGIN`. Create
+a room from the game lobby and share its six-character code. Room and match state
+are in memory and disappear when the server restarts.
+
 Or run them individually:
 
 ```powershell
+npm run build --workspace=@ngwu/game-core
 npm --workspace=client run dev
 npm --workspace=server run dev
 ```

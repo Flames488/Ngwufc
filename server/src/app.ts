@@ -36,8 +36,7 @@ function getRequestPath(req: IncomingMessage): string {
 }
 
 /**
- * Creates the Stage 3 HTTP API foundation. Realtime multiplayer and persistence
- * remain deferred.
+ * Creates the HTTP API foundation. Realtime multiplayer attaches to this server.
  */
 export function createAppServer(options: AppServerOptions = {}): Server {
   const clientOrigin = options.clientOrigin ?? process.env.CLIENT_ORIGIN ?? "http://localhost:5173";

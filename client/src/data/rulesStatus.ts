@@ -73,8 +73,9 @@ export const HOME_FEATURES: readonly FeatureHighlight[] = [
   },
   {
     id: "multiplayer",
-    title: "Private 1v1 (Planned)",
-    description: "Friend-room online play is planned; the current lobby is a preview.",
+    title: "Private 1v1 Online Match",
+    description:
+      "Guests can create or join private 4v4 rooms. Server-authoritative matches are available; two-device and weak-network verification remains outstanding.",
     icon: "users",
   },
   {

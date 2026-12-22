@@ -2,13 +2,15 @@
 
 ## 1. Current Status (Honest Baseline)
 
-- **Tested today (Stages 1–3):**
+- **Automated tests run:**
   - Client navigation, roster, status messaging, route metadata, and accessible navigation behavior (`client/src/App.test.tsx`, `client/src/data/roster.test.ts`).
   - HTTP `/health`, `404`, anonymous session creation, malformed/oversized payload rejection, and rate-limit responses (`server/src/app.test.ts`).
   - In-memory room/session stores and fixed-window limiter behavior (`server/src/stores.test.ts`, `server/src/rateLimit.test.ts`).
+  - Stage 10 private-room creation/join, seat limits, server-side control validation, reconnect-token restoration, disconnect cleanup, and Socket.IO state sync (`server/src/gameRooms.test.ts`, `server/src/realtime.test.ts`).
 - **Not yet tested (architectural expectations only):**
   - 100+ concurrent HTTP or WebSocket connections, concurrent 1v1 multiplayer rooms, fixed-tick server simulation CPU/jitter, disconnect/reconnect recovery under load, memory leak checks over sustained match churn, and rate-limit isolation under load.
-  - The Stage 3 API/load benchmark and later multiplayer/device tests have not been run.
+  - Two separate physical devices, mobile-data/weak-network recovery, and representative Android frame pacing have not been tested.
+  - The Stage 3 API/load benchmark and Stage 10/11 load/device tests have not been run.
 
 ---
 
@@ -31,7 +33,7 @@
   - Malformed or oversized payloads fail fast (`4xx`) without blocking valid traffic.
   - Rate-limited clients receive `429` without degrading legitimate clients.
 
-### B. Stage 10 — Multiplayer Room, Tick & Reconnection Load Tests
+### B. Stage 10/11 — Multiplayer Room, Tick & Reconnection Load Tests
 - **Scope:** Verify authoritative room management, Socket.IO communication efficiency, reconnection handling, and security under `>= 100` concurrent simulated players.
 - **Method:** Automated headless Socket.IO load harness (`tests/load/` added in Stage 10/11) running locally/staging against the Node.js server:
   1. **Steady-state multiplayer pass:** Spawn `120` virtual players into `60` private 1v1 rooms sending realistic input rates for `5–10` minutes.

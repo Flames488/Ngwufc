@@ -25,11 +25,11 @@
 ### Implemented and Tested (Stages 4–6)
 - **Stage 4:** The React-owned Phaser pitch uses a responsive 960x540 field with `FIT` scaling and WebGL/Canvas selection; game instances are destroyed on unmount and skipped in jsdom.
 - **Stage 5:** Keyboard and touch inputs emit the shared `LocalControlIntent` interface. Movement is a normalized analogue vector; touch controls use a fixed-position 360-degree joystick with dead-zone and sensitivity handling. Circular attack/defend HUD layouts expose persistent local preferences for size, opacity, sensitivity, haptics, and visibility.
-- **Stage 6:** Player motion uses a pure entity state, normalized frame-delta stepping, normalized diagonal movement, collision handling, and pitch-boundary clamping. The Phaser scene uses roster-specific sprites with idle/running animation; training includes controllable players and AI actors, while local match mode renders the selected 4v4 lineups.
+- **Stage 6:** Player motion uses shared pure entity state, normalized frame-delta stepping, normalized diagonal movement, collision handling, and pitch-boundary clamping. The Phaser scene uses roster-specific sprites with idle/running animation; training includes controllable players and AI actors, while local match mode renders the selected 4v4 lineups.
 
 ### Implemented and Tested (Stage 7)
 - **Stage 7:**
-  - `client/src/game/footballEngine.ts` is a Phaser-independent deterministic simulation core for ball acceleration, speed-limited movement, friction, possession, receiving/interceptions, directional passes/shots, through-passes, charged/power shots, standing and sliding tackles, defensive clearances, and boundary/goal-mouth detection.
+  - `packages/game-core/src/footballEngine.ts` is a Phaser-independent deterministic simulation core for ball acceleration, speed-limited movement, friction, possession, receiving/interceptions, directional passes/shots, through-passes, charged/power shots, standing and sliding tackles, defensive clearances, and boundary/goal-mouth detection.
   - Sliding tackles use a per-player cooldown; power shots require a charged input and the client only arms one after a deliberate hold-and-swipe gesture. Through-passes are rejected when there is no eligible forward teammate.
   - Bounded substeps keep local collision pickup stable. Keyboard and touch action intents share the same engine interface; action edges prevent repeated kicks while a control is held. Phaser applies sprint speed to the selected player and reports possession changes to the HUD.
   - Training mode retains its small practice group. Match mode uses the same engine with eight roster-based actors and shared pitch geometry.
@@ -37,19 +37,27 @@
 
 ### Implemented and Tested (Stage 8)
 - **Stage 8:**
-  - `client/src/game/footballAI.ts` provides deterministic support positioning, defensive cover, opponent pursuit/pressure, AI tackles/shots, an input-requested second defender, and possession-based control selection.
+  - `packages/game-core/src/footballAI.ts` provides deterministic support positioning, defensive cover, opponent pursuit/pressure, AI tackles/shots, an input-requested second defender, and possession-based control selection.
   - In 4v4 mode, an outfield defender presses while teammates cover space; goalkeeper AI tracks danger near its goal. Movement uses the bounded player collision path.
   - AI passing and advanced tactical play are not implemented.
 
 ### Implemented and Tested (Stage 9)
 - **Stage 9:**
-  - `client/src/game/matchRules.ts` handles score changes, goal kickoffs, sideline kick-ins, corners, and goal kicks. The elapsed clock has no automatic full-time limit because match duration and period decisions are deferred.
-  - `client/src/game/teamManagement.ts` selects four starters from each seven-player roster, assigns one goalkeeper plus a flexible 1-1-1 outfield shape, supports manual lineup changes, and allows unlimited manual rolling substitutions only during stoppages.
+  - `packages/game-core/src/matchRules.ts` handles score changes, goal kickoffs, sideline kick-ins, corners, and goal kicks. The elapsed clock has no automatic full-time limit because match duration and period decisions are deferred.
+  - `packages/game-core/src/teamManagement.ts` selects four starters from each seven-player roster, assigns one goalkeeper plus a flexible 1-1-1 outfield shape, supports manual lineup changes, and allows unlimited manual rolling substitutions only during stoppages.
   - Guest gameplay offers a local 4v4 match without removing training. Team A can make manual substitutions at kickoff and subsequent stoppages; Team B gets a fair starting lineup and is never automatically substituted.
   - Goalkeepers use their feet. Fouls and penalties are disabled in this prototype; player-contact foul triggers remain for playtesting.
 
+### Implemented (Stage 10; device/load verification outstanding)
+- **Stage 10:**
+  - `packages/game-core/` is the shared Phaser-independent rules, input, player, AI, roster, and match simulation package used by both workspaces.
+  - Socket.IO creates six-character private room codes, allows two guest seats only, validates compact control intents, and broadcasts server-simulated 4v4 state at a fixed 20 Hz tick.
+  - Reconnect tokens are generated per seat, stored as SHA-256 digests, and accepted only during the 20-second disconnect grace period. Abandoned and waiting rooms are cleaned up without recording a result after disconnect expiry.
+  - The online lobby displays server match snapshots through Phaser; the local match path remains unchanged.
+  - Automated tests cover room capacity, input validation, room creation/join, reconnect and cleanup. Two-device, weak-network, sustained-load, bandwidth and mobile-performance verification remain outstanding.
+
 ### Planned / Not Yet Implemented or Tested
-- **Stage 10:** Install and integrate `socket.io` and `socket.io-client` for authoritative private 1v1 online rooms.
+- **Stage 11:** Two-device end-to-end testing, weak-network recovery, load and performance measurement, and the approved 3D player prototype.
 - **Persistence (Deferred):** Supabase is deferred until MVP gameplay and persistence requirements justify it.
 - **Load & concurrency verification:** Supporting 100+ concurrent users is an architectural requirement and target; it has **not** yet been load-tested in Stage 1.
 
