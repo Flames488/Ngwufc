@@ -1140,6 +1140,38 @@
   white-space: nowrap;
 }
 
+.ngwu-direct-game-offline {
+  position: absolute;
+  z-index: 9;
+  top: 0.45rem;
+  left: 50%;
+  display: flex;
+  width: min(94%, 46rem);
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid rgba(240, 200, 92, 0.5);
+  border-radius: 0.7rem;
+  color: var(--ngwu-warm-white);
+  background: rgba(5, 8, 7, 0.88);
+  font-size: 0.68rem;
+  line-height: 1.35;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.ngwu-direct-game-offline button {
+  flex: 0 0 auto;
+  padding: 0.35rem 0.55rem;
+  border: 1px solid var(--ngwu-border-gold);
+  border-radius: 0.55rem;
+  color: var(--ngwu-warm-white);
+  background: rgba(19, 78, 46, 0.6);
+  cursor: pointer;
+  font: inherit;
+}
+
 .ngwu-match-score {
   color: var(--ngwu-gold-bright);
   font-size: 0.72rem;

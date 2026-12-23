@@ -1,0 +1,153 @@
+NGWU FC  |  PROJECT DOCUMENTATION Page 1
+NGWU FC
+MASTER GAME BRIEF  GEMINI CLI DEVELOPMENT EDITION Product direction,
+gameplay requirements, roster and staged MVP plan
+NGWU FC  |  PROJECT DOCUMENTATION Page 2
+Document purpose
+This is the source-of-truth product brief for building the NGWU FC browser-first football game. It is written to be used
+alongside Gemini CLI as the coding agent. The agent must work in small approved stages, inspect the repository
+before editing, preserve existing work and report test evidence.
+1. Product vision
+Build an original, mobile-first, browser football game inspired by the community football identity and playing
+environment of Ngwu FC. The first objective is a responsive, enjoyable small-sided match that can be played on
+common Android phones. Prove the core football experience against AI before taking on the complexity of online
+multiplayer.
+Core experience
+ Compact 4-a-side football as the current working concept: 3 outfield players and 1 goalkeeper per team.
+ Top-down 2D camera, compact sand/community pitch and small goals.
+ One human controls the active player; teammates behave intelligently through AI.
+ Private online matches between two friends on separate phones are the first online mode.
+ Use the NGWU FC crest and black, forest-green, gold and warm-white visual identity.
+2. Match identity and working rules
+ Goalkeeper cannot use hands; goalkeeper plays with feet like every other player.
+ Any eligible player may be selected as goalkeeper.
+ Goal reference: approximately 4 feet wide by 3 feet high, with a net.
+ Pitch begins as a compact sand/community pitch inspired by the local playing environment.
+ Match duration, substitutions, restart rules, fouls, boundaries and other detailed rules remain open for playtesting.
+Important rule-status note: 4 players per team (3 outfield + 1 goalkeeper) is the current design assumption in this
+brief. Confirm the exact on-pitch count and substitution rules with the game owner before hard-coding them as
+final rules.
+3. Camera, controls and player behaviour
+ Use a top-down 2D view for the first version; prioritize readability on phone screens.
+ Direct control follows the active player, normally the teammate in possession.
+ When a teammate receives a pass, control can switch to that receiver.
+ When possession is lost, select the appropriate player on the user's team using a predictable rule.
+ AI teammates make useful runs, create passing options, defend, track opponents and avoid crowding the ball.
+ Mobile controls should support movement, passing, shooting and tackling. Design for touch first, with keyboard
+support for desktop testing.
+Gameplay references such as Dream League Soccer and PPSSPP describe the intended familiarity only. All code, artwork, player
+assets, names and sounds must be original or properly licensed.
+4. Modes and multiplayer sequence
+First prove a complete local match against AI. Then build private 1-vs-1 online rooms: one person controls one
+complete team and the other person controls the opposing team. A room code or invitation link allows the second
+player to join. The server must coordinate authoritative match state and validate important events such as goals and
+match completion.
+NGWU FC  |  PROJECT DOCUMENTATION Page 3
+Later expansion: 2-vs-2, public matchmaking, leagues, extra clubs and tournaments only after the first online mode is
+stable.
+5. Technology direction
+Layer Preferred direction Purpose / caution
+Web interface React + TypeScript Menus, lobby, team selection, account screens and responsive
+layout.
+2D game Phaser 3 Pitch, player sprites, ball, camera and match effects.
+Realtime server Node.js + Socket.IO Private rooms and synchronized match state; do not trust
+client-reported scores.
+Persistence Supabase, optional initially Accounts, player profiles and match history when needed. Avoid
+adding it before the MVP needs it.
+Hosting Static web host + game server Host frontend and authoritative realtime server separately if required.
+Technology choices are defaults, not permission to rewrite an existing working project. Gemini must inspect the
+repository and explain any proposed deviation before making structural changes.
+6. MVP scope
+Build for MVP Defer until after validation
+One playable small-sided match against AI 2-vs-2 online and public matchmaking
+Private online 1-vs-1 rooms on separate phones Global leagues, career mode and large club catalog
+Top-down 2D pitch, players and ball Multiple stadiums and advanced 3D graphics
+Move, pass, shoot, tackle and player switching Complex skill moves, tactics and deep formations
+Basic useful team AI and match results Monetization and large progression systems
+Responsive mobile touch controls Native Android/iOS apps unless later justified
+7. Gemini CLI staged development roadmap
+The project will be delivered as a sequence of separate assignments. The owner reviews and approves each stage
+before Gemini starts the next one. The stages below are a practical execution order; Gemini must first inspect the real
+repository and adapt only with approval.
+1. Repository audit and project foundation
+Inspect all existing files, identify current stack and runnable commands, document risks, check Git status, establish a
+baseline and propose a minimal architecture. Do not replace or scaffold over existing work.
+2. Frontend foundation and navigation
+Build or refine the responsive shell, home screen, navigation, lobby entry points and reusable UI components using
+realistic placeholder data only where needed.
+3. Backend and data foundation
+Add only the backend/API and persistence needed for the current scope. Define data models and validation. Keep
+secrets in environment variables and document setup.
+4. Phaser game integration
+Integrate Phaser with the web app cleanly. Establish a clear boundary between UI state and game state; verify that the
+game canvas mounts, resizes and cleans up correctly.
+NGWU FC  |  PROJECT DOCUMENTATION Page 4
+5. Pitch, camera and environment
+Create the top-down sand pitch, boundaries, goals and camera scaling. Use placeholder art if necessary and keep
+assets replaceable.
+6. Players, animations and controls
+Implement player entities, movement, collision, touch controls and keyboard testing. Prioritize smooth movement on
+mid-range Android devices.
+7. Ball physics and football mechanics
+Implement ball movement, possession, passing, shooting, tackling, goal detection and reliable state transitions.
+8. Football AI and player switching
+Implement teammate and opponent behaviours, useful positioning, possession-based control switching and
+deterministic, testable decision rules.
+9. Match rules and team management
+Implement kickoff, scoring, match clock, end conditions, roster selection, fair automatic lineup selection and manual
+override. Confirm unresolved rules with the owner before locking them.
+10. Online multiplayer
+Build private rooms and authoritative server coordination, then synchronize two clients. Test latency, disconnects,
+reconnects, invalid actions and score integrity.
+11. Integration, testing and optimization
+Run unit/integration/e2e tests as appropriate, test two devices and weak networks, profile performance, fix regressions
+and document known issues.
+12. Deployment and launch readiness
+Prepare production configuration, hosting, environment variables, monitoring/logging, rollback plan and a small closed
+test. Do not claim production readiness without evidence.
+8. Player roster and allocation
+There are 14 players. The duplicate Emmanuel entry has been removed. Roster number decides team allocation only:
+odd numbers are Team A and even numbers are Team B. Numbering does not assign position, rating, starting status
+or selection priority.
+Team A — odd numbers Team B — even numbers
+(1) Emmanuel
+(3) Zelion
+(5) Snow
+(7) Chetachi
+(9) One Man
+(11) Arinze
+(13) Ify
+(2) Ebube
+(4) Shaggi
+(6) Eze Boi
+(8) Sparke
+(10) Attacker
+(12) Repented
+(14) Mandela
+Lineup fairness requirements
+ All 14 players begin with equal base ratings.
+ No player is permanently assigned as starter or substitute.
+ The game may randomly select an eligible starting group and place the remaining eligible players on the bench, once
+the final on-pitch count is confirmed.
+ Users can override the automatic selection before kickoff.
+ Any rotation or fairness logic must not silently change player ratings.
+NGWU FC  |  PROJECT DOCUMENTATION Page 5
+ Substitution limits and timing remain undecided until confirmed by the owner.
+9. Definition of done and quality gates
+ Each stage has a written scope, changed-file list, commands run, test results and known limitations.
+ No secrets are committed; environment variables are documented in an example file without real values.
+ No unrelated files are deleted or rewritten.
+ The application can be started using documented commands on Windows.
+ Core gameplay is tested on a real phone before online scale claims are made.
+ A two-phone online test is required before claiming multiplayer works.
+ Performance and production readiness are described with measured evidence, not guesses.
+10. Product risks and principles
+ Prove game feel before expanding features.
+ Keep the first version lightweight for common Android phones and modest hardware.
+ Real-time multiplayer is a major risk; validate it early after local gameplay is stable.
+ AI teammates must support play rather than stand still or crowd the ball.
+ Do not build monetization before players demonstrate repeat use.
+Final direction
+Build an original browser-first, top-down small-sided football game inspired by Ngwu FC. Deliver a reliable local
+match against AI first, then private online 1-vs-1 matches on separate phones. Expand only when the core
+experience is enjoyable and technically stable.

@@ -121,4 +121,19 @@ describe("Stage 1 HTTP server", () => {
     expect(response.status).toBe(404);
     expect(body).toEqual({ error: "Not Found" });
   });
+
+  it("only returns CORS permission for an allowed client origin", async () => {
+    const baseUrl = await startTestServer();
+    const allowed = await fetch(`${baseUrl}/health`, {
+      headers: { Origin: "http://localhost:5173" },
+    });
+    const blocked = await fetch(`${baseUrl}/health`, {
+      headers: { Origin: "https://not-ngwufc.example" },
+    });
+
+    expect(allowed.headers.get("access-control-allow-origin")).toBe(
+      "http://localhost:5173"
+    );
+    expect(blocked.headers.get("access-control-allow-origin")).toBeNull();
+  });
 });

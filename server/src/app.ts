@@ -8,6 +8,7 @@ import {
 } from "./requestBody.js";
 import { InMemorySessionStore, type SessionStore } from "./stores.js";
 import { isCreateSessionPayload } from "./validation.js";
+import { getClientOrigins } from "./config.js";
 
 export interface AppServerOptions {
   clientOrigin?: string;
@@ -39,7 +40,9 @@ function getRequestPath(req: IncomingMessage): string {
  * Creates the HTTP API foundation. Realtime multiplayer attaches to this server.
  */
 export function createAppServer(options: AppServerOptions = {}): Server {
-  const clientOrigin = options.clientOrigin ?? process.env.CLIENT_ORIGIN ?? "http://localhost:5173";
+  const clientOrigins = options.clientOrigin
+    ? [options.clientOrigin]
+    : getClientOrigins();
   const sessionStore = options.sessionStore ?? new InMemorySessionStore();
   const rateLimiter = options.rateLimiter ?? new FixedWindowRateLimiter();
   const maxRequestBodyBytes = options.maxRequestBodyBytes ?? 16_384;
@@ -49,7 +52,16 @@ export function createAppServer(options: AppServerOptions = {}): Server {
   }
 
   return createServer((req: IncomingMessage, res: ServerResponse) => {
-    res.setHeader("Access-Control-Allow-Origin", clientOrigin);
+    const requestOrigin = req.headers.origin;
+    const allowedOrigin = requestOrigin
+      ? clientOrigins.includes(requestOrigin)
+        ? requestOrigin
+        : null
+      : clientOrigins[0];
+    if (allowedOrigin) {
+      res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
+      res.setHeader("Vary", "Origin");
+    }
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 

@@ -5,6 +5,7 @@ import type {
   OnlineRoomResponse,
   OnlineRoomSnapshot,
 } from "@ngwu/game-core";
+import { SERVER_URL } from "./config.js";
 
 interface ServerToClientEvents {
   "room:state": (snapshot: OnlineRoomSnapshot) => void;
@@ -75,10 +76,6 @@ export function applyOnlineRoomTick(
     },
   };
 }
-
-const SERVER_URL = (
-  import.meta.env.VITE_SERVER_URL || "http://localhost:3001"
-).replace(/\/+$/, "");
 
 export function createOnlineSocket(): OnlineSocket {
   return io(SERVER_URL, {

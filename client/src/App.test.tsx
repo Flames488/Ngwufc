@@ -78,6 +78,52 @@ describe("NGWU FC guest-first public and game navigation", () => {
     );
   }, 15_000);
 
+  it("keeps local training and 4v4 playable when the guest-session server is offline", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 201,
+        json: async () => ({
+          session: { id: "session-reconnected", createdAt: 1234 },
+        }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<App />);
+
+    fireEvent.click(
+      within(screen.getByRole("region", { name: "NGWU FC Hero" })).getByRole(
+        "button",
+        { name: /^Play Now$/i }
+      )
+    );
+    expect(await screen.findByRole("heading", {
+      level: 1,
+      name: "Welcome to NGWU FC",
+    })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Play as Guest" }));
+
+    expect(await screen.findByRole("img", {
+      name: "NGWU FC local training pitch for Team A",
+    })).toBeTruthy();
+    expect(screen.getByText("LOCAL OFFLINE MODE")).toBeTruthy();
+    expect(screen.getByText(/this session will not be recorded/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Start 4v4 Match" }));
+    expect(screen.getByRole("img", {
+      name: "NGWU FC local 4v4 match for Team A",
+    })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry Server" }));
+    expect(await screen.findByText("GUEST SESSION ACTIVE")).toBeTruthy();
+    expect(screen.getByRole("img", {
+      name: "NGWU FC local 4v4 match for Team A",
+    })).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("starts a 4v4 match and supports manual lineup changes at kickoff", async () => {
     vi.stubGlobal(
       "fetch",

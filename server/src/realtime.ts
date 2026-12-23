@@ -7,6 +7,7 @@ import type {
   OnlineRoomTick,
 } from "@ngwu/game-core";
 import { FixedWindowRateLimiter } from "./rateLimit.js";
+import { getClientOrigins } from "./config.js";
 import { GameRoomManager } from "./gameRooms.js";
 
 interface ClientToServerEvents {
@@ -66,8 +67,9 @@ interface MetricSummary {
 
 export function attachRealtime(
   httpServer: HttpServer,
-  clientOrigin = process.env.CLIENT_ORIGIN ?? "http://localhost:5173"
+  clientOrigin?: string
 ): RealtimeService {
+  const clientOrigins = clientOrigin ? [clientOrigin] : getClientOrigins();
   const rooms = new GameRoomManager();
   const rateWindows = new Map<string, RateWindow>();
   const connectionLimiter = new FixedWindowRateLimiter(60, 60_000);
@@ -81,11 +83,11 @@ export function attachRealtime(
   const io = new Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>(
     httpServer,
     {
-      cors: { origin: clientOrigin, methods: ["GET", "POST"] },
+      cors: { origin: clientOrigins, methods: ["GET", "POST"] },
       maxHttpBufferSize: 16_384,
       allowRequest: (request, callback) => {
         const origin = request.headers.origin;
-        callback(null, !origin || origin === clientOrigin);
+        callback(null, !origin || clientOrigins.includes(origin));
       },
     }
   );

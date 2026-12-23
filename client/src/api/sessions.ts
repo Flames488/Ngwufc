@@ -1,6 +1,4 @@
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:3001"
-).replace(/\/+$/, "");
+import { SERVER_URL } from "./config.js";
 
 export interface AnonymousSession {
   id: string;
@@ -8,7 +6,7 @@ export interface AnonymousSession {
 }
 
 export async function createAnonymousSession(): Promise<AnonymousSession> {
-  const response = await fetch(`${API_BASE_URL}/api/v1/sessions`, {
+  const response = await fetch(`${SERVER_URL}/api/v1/sessions`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: "{}",

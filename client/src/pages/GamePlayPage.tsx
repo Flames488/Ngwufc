@@ -45,6 +45,7 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
   );
   const [session, setSession] = useState<AnonymousSession | null>(null);
   const [sessionError, setSessionError] = useState<string | null>(null);
+  const [offlineMode, setOfflineMode] = useState(false);
   const [sessionAttempt, setSessionAttempt] = useState(0);
   const [lineups, setLineups] = useState<TeamLineups>(() => ({
     A: createFairLineup(TEAM_A_ROSTER),
@@ -62,19 +63,23 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
 
   useEffect(() => {
     let active = true;
-    setSessionError(null);
     setSession(null);
     sessionRequestRef.current ??= createAnonymousSession();
 
     void sessionRequestRef.current
       .then((createdSession) => {
-        if (active) setSession(createdSession);
+        if (active) {
+          setSessionError(null);
+          setOfflineMode(false);
+          setSession(createdSession);
+        }
       })
       .catch((error: unknown) => {
         if (!active) return;
-        console.error("Unable to start a guest training session:", error);
+        console.warn("Guest session service unavailable; enabling local-only play.", error);
+        setOfflineMode(true);
         setSessionError(
-          "The game server could not start a guest session. Check your connection and try again."
+          "The game server is unavailable. Local play works, but this session will not be recorded and online matches will remain unavailable."
         );
       });
 
@@ -163,12 +168,18 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
           <ClubCrest size="sm" decorative />
           <span>
             <h1>{gameMode === "match" ? "Local 4v4 Match" : "Training Ground"}</h1>
-            <small>GUEST SESSION · TEAM A</small>
+            <small>
+              {offlineMode ? "LOCAL OFFLINE · TEAM A" : "GUEST SESSION · TEAM A"}
+            </small>
           </span>
         </div>
         {session ? (
           <span className="ngwu-direct-game-session" role="status">
             GUEST SESSION ACTIVE
+          </span>
+        ) : offlineMode ? (
+          <span className="ngwu-direct-game-session" role="status">
+            LOCAL OFFLINE MODE
           </span>
         ) : null}
         {gameMode === "match" ? (
@@ -261,8 +272,16 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
       ) : null}
 
       <div className="ngwu-direct-game-stage">
-        {session ? (
+        {session || offlineMode ? (
           <>
+            {sessionError ? (
+              <div className="ngwu-direct-game-offline" role="status">
+                <span>{sessionError}</span>
+                <button type="button" onClick={retrySession}>
+                  Retry Server
+                </button>
+              </div>
+            ) : null}
             <PhaserPitch
               key={gameMode}
               teamLabel="Team A"
@@ -293,14 +312,6 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
               />
             ) : null}
           </>
-        ) : sessionError ? (
-          <div className="ngwu-direct-game-message" role="alert">
-            <h1>Training could not start</h1>
-            <p>{sessionError}</p>
-            <button type="button" onClick={retrySession}>
-              Try Again
-            </button>
-          </div>
         ) : (
           <p className="ngwu-direct-game-message" role="status">
             Connecting to the game server…

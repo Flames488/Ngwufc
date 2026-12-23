@@ -1,0 +1,125 @@
+NGWU FC  |  PROJECT DOCUMENTATION Page 1
+NGWU FC
+GEMINI CLI  STAGE EXECUTION GUIDE A practical operating manual for building
+the game safely, one approved stage at a time
+NGWU FC  |  PROJECT DOCUMENTATION Page 2
+How to use this guide
+Keep this PDF beside the master game brief and the project repository. Gemini CLI is the code-editing agent.
+ChatGPT can help plan, review diffs, explain errors and write the next stage assignment. You remain the project owner
+and approve every stage.
+1. Working rules — do not skip these
+ One stage at a time. Do not ask Gemini to build the entire game in one prompt.
+ Before editing, Gemini must inspect the repository, Git status, package files and existing architecture.
+ Never delete, replace or restructure existing files unless it explains why and receives approval.
+ Do not overwrite user work, credentials, environment files or unrelated features.
+ Use Git checkpoints before and after each stage.
+ Run the relevant tests and build commands. Report the actual output; never claim a test passed if it was not run.
+ If requirements conflict or a game rule is undecided, stop and ask instead of inventing a rule.
+ Do not add paid services, subscriptions or unnecessary infrastructure without approval.
+2. Windows CMD setup
+Open Command Prompt and move into the actual project folder. Replace the example path with the folder you choose
+for NGWU FC.
+cd /d C:\Users\USER\Documents\NGWU-FC
+Start Gemini CLI from the project root:
+gemini
+If the project folder does not exist yet, create it first and initialize Git. Do not run Gemini from a random parent
+folder such as C:\Users\USER, because it may inspect or edit the wrong files.
+Useful Git checkpoint commands
+git status
+git init
+git add .
+git commit -m "checkpoint: before stage 1"
+git diff --stat
+git diff
+Only run git init if the folder is not already a Git repository. Review git status before staging; never blindly commit secrets or large
+generated folders. Add a suitable .gitignore first.
+3. First prompt — repository inspection only
+Paste this as the first message after Gemini CLI opens in the project folder. This is an audit task, not permission to
+start building.
+You are the senior engineer responsible for the NGWU FC game project. Read the project brief and
+execution guide provided in this repository if present. For this first task, DO NOT edit, create,
+delete, install or reformat any files. Inspect the entire repository structure, package/configuration
+files, existing source code, Git status and available tests. Identify the current stack, what already
+works, what is incomplete, architectural risks, missing setup and the safest implementation path.
+Compare the current project with the NGWU FC brief. Do not assume the repository is empty. Return: (1)
+concise project inventory, (2) current run/build/test commands, (3) gaps against the brief, (4)
+proposed stage plan mapped to the 12 stages, (5) files likely to change in Stage 1, (6) risks and
+decisions requiring owner approval. Stop and wait for approval.
+4. Standard stage prompt template
+Use this template for every stage. Replace the bracketed fields with the stage number and scope from the master
+brief.
+NGWU FC  |  PROJECT DOCUMENTATION Page 3
+We are working on NGWU FC. Execute ONLY Stage [NUMBER]: [STAGE NAME] from the approved master brief.
+First inspect the relevant existing files and current Git status. Restate the stage objective and list
+the exact files you intend to create or modify. Preserve all unrelated working code and existing
+project conventions. Do not begin later stages or add unrequested features. If you discover an
+architectural issue, a missing dependency, an unclear football rule or a change that would require
+deleting/replacing existing work, stop and explain it before proceeding. Implement the smallest
+maintainable solution that meets this stage. Add or update tests where appropriate. Run the relevant
+tests, type checks and build commands available in this repository. Fix issues caused by your changes.
+At completion, report: files changed, behaviour implemented, commands run, exact test/build results,
+manual test steps, known limitations, security/performance considerations and recommended next stage.
+Do not claim success without evidence. Stop and wait for my approval.
+5. Stage approval workflow
+Use this loop for every stage:
+Step Owner action Expected result
+1. Inspect Ask Gemini to audit the current state before changing
+code.
+You understand what exists and what will change.
+2. Approve
+scope
+Review Gemini's file list and plan. Correct
+misunderstandings.
+No surprise rewrites or scope creep.
+3. Checkpoint Commit the known-good state with Git. A rollback point exists.
+4. Implement Tell Gemini to execute only the approved stage. A small, reviewable set of changes.
+5. Verify Run tests and manually test the result, including phone
+layout when relevant.
+Evidence that the stage works.
+6. Review Inspect the diff and ask Gemini to explain any unfamiliar
+change.
+No accidental deletions, secrets or unrelated edits.
+7. Approve next Commit the completed stage and explicitly authorize the
+next one.
+Controlled progress, one stage at a time.
+6. Review commands after Gemini edits
+Run these from the project root in a separate CMD window when Gemini has finished. Adapt only if the repository uses
+a different toolchain.
+git status
+git diff --stat
+git diff
+Then run the repository's actual test/build commands discovered during the audit. Do not guess commands or install
+packages just because a generic tutorial uses them.
+7. Stage acceptance checklist
+ ■ Does the feature match the approved stage and the master brief?
+ ■ Did Gemini preserve unrelated files and existing behaviour?
+ ■ Are changed files understandable and maintainable?
+ ■ Did tests/type checks/build run, and are the results reported honestly?
+ ■ Can you manually verify the feature using clear steps?
+ ■ Are secrets, tokens and private keys absent from source control?
+ ■ Are mobile layout and performance considered where relevant?
+ ■ Are unresolved rules or assumptions clearly listed rather than silently decided?
+ ■ Is there a Git checkpoint before moving forward?
+NGWU FC  |  PROJECT DOCUMENTATION Page 4
+8. Rules Gemini must not decide alone
+ Final on-pitch player count and exact formation.
+ Match duration, halves/periods and stoppage time.
+ Substitution limits, timing and whether substituted players can return.
+ Kickoff, throw-ins/kick-ins, corners, goal kicks, fouls and penalties.
+ Whether goalkeeper handling is always prohibited in every game mode (current concept says feet only).
+ Final art direction beyond the black, forest-green, gold and warm-white brand palette.
+9. First milestone — playable local prototype
+A user opens the game on a phone, sees the top-down pitch, moves a player, passes and shoots; teammates
+move automatically and player control switches predictably. The user can complete a match against AI. This
+milestone should be achieved before building private online multiplayer.
+10. Important security and delivery expectations
+ Keep API keys and credentials in local environment variables; commit only safe example templates.
+ Validate client input on the server for online matches.
+ Do not trust a browser client as the final authority for scores or match outcomes.
+ Handle disconnects and reconnects without corrupting match state.
+ Use original or properly licensed assets; do not copy proprietary game assets.
+ Document deployment and rollback steps before public launch.
+Completion standard
+A stage is complete only when the approved scope is implemented, relevant checks have been run, the user can
+verify the result, and the changes have been reviewed and checkpointed. Gemini's statement that it is finished is
+not, by itself, proof that the stage works.

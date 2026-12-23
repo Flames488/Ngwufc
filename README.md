@@ -45,3 +45,14 @@ npm --workspace=server run dev
 Do not commit `.env` files or secrets. Use the safe templates:
 - `client/.env.example`
 - `server/.env.example`
+
+## Deployment
+
+The Vercel frontend project should use the repository root; `vercel.json` builds
+the shared game core and client, then publishes `client/dist`. The Render server
+can use the repository-root build (`npm install && npm run build`) and start
+command `node server/dist/index.js`. Production client requests default to
+`https://ngwufc.onrender.com`; set `VITE_SERVER_URL` in Vercel only to override
+that API/socket origin. The server allows `https://ngwufc.vercel.app` in
+production by default; set `CLIENT_ORIGIN` on Render as well if using another
+frontend domain.
