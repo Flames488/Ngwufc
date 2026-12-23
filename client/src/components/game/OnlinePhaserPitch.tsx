@@ -6,6 +6,8 @@ import {
   type TeamSide,
 } from "@ngwu/game-core";
 import { createPlayerSpriteDataUri } from "../../game/playerArt";
+import { PITCH_VIEWPORT } from "../../game/pitchViewport";
+import { ThreePlayerOverlay } from "./ThreePlayerOverlay";
 
 const PLAYER_RUN_ANIMATION = (number: number) => `ngwu-online-player-${number}-run`;
 const PLAYER_TEXTURE = (number: number, frame: number) =>
@@ -23,8 +25,11 @@ export function OnlinePhaserPitch({
   const hostRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<Game | null>(null);
   const snapshotRef = useRef(snapshot);
+  const threeAvailableRef = useRef(false);
+  const [threeAvailable, setThreeAvailable] = useState(false);
   const [loadError, setLoadError] = useState(false);
   snapshotRef.current = snapshot;
+  threeAvailableRef.current = threeAvailable;
 
   useEffect(() => {
     const host = hostRef.current;
@@ -155,6 +160,7 @@ export function OnlinePhaserPitch({
             for (const actor of game.actors) {
               const visual = this.playerVisuals.get(actor.id);
               if (!visual) continue;
+              visual.setVisible(!threeAvailableRef.current);
               const moving = (this.movingUntil.get(actor.id) ?? 0) > time;
               if (moving && !visual.anims.isPlaying) {
                 visual.play(PLAYER_RUN_ANIMATION(actor.player.number));
@@ -180,15 +186,15 @@ export function OnlinePhaserPitch({
         gameRef.current = new Phaser.Game({
           type: Phaser.AUTO,
           parent: host,
-          width: 960,
-          height: 540,
+          width: PITCH_VIEWPORT.width,
+          height: PITCH_VIEWPORT.height,
           backgroundColor: "#245b37",
           scene: [OnlinePitchScene],
           scale: {
             mode: Phaser.Scale.FIT,
             autoCenter: Phaser.Scale.CENTER_BOTH,
-            width: 960,
-            height: 540,
+            width: PITCH_VIEWPORT.width,
+            height: PITCH_VIEWPORT.height,
           },
           render: { antialias: true, roundPixels: true },
         });
@@ -208,12 +214,19 @@ export function OnlinePhaserPitch({
 
   return (
     <div className="ngwu-pitch-preview ngwu-pitch-preview--match">
-      <div
-        ref={hostRef}
-        className="ngwu-pitch-canvas"
-        role="img"
-        aria-label={`NGWU FC authoritative online match pitch for Team ${teamSide}`}
-      />
+      <div className="ngwu-online-pitch-frame">
+        <div
+          ref={hostRef}
+          className="ngwu-pitch-canvas"
+          role="img"
+          aria-label={`NGWU FC authoritative online match pitch for Team ${teamSide}`}
+        />
+        <ThreePlayerOverlay
+          snapshot={snapshot}
+          teamSide={teamSide}
+          onAvailabilityChange={setThreeAvailable}
+        />
+      </div>
       <div className="ngwu-pitch-caption" aria-live="polite">
         <strong>Private Online Match · Team {teamSide}</strong>
         <span>Server-authoritative 4v4 · guest access · real-time room sync</span>

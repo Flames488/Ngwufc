@@ -58,7 +58,8 @@
   - Automated tests cover room capacity, input validation, room creation/join, reconnect and cleanup. A 120-client synthetic run measured sustained tick/broadcast performance; the p95 tick interval did not meet the 50 ms target. Two-device, weak-network and mobile-performance verification remain outstanding.
 
 ### Planned / Not Yet Implemented or Tested
-- **Stage 11:** The local synthetic load run is recorded but missed the 20 Hz timing budget. Two-device/weak-network verification and Android performance testing remain; the Phaser-compatible 3D rendering approach awaits owner approval.
+- **Stage 11:** A procedural low-poly Three.js player overlay is prototyped in the online match view. It shares the Phaser 960x540 pitch coordinates, renders only server-provided snapshots, and falls back to the existing Phaser sprites if WebGL is unavailable. The base geometry supports roster-number skin variants and both team kits.
+- The prototype has a simple procedural walk cycle, not a skeletal rig or the requested passing, shooting, tackling, sprint, goalkeeper, and celebration animation set. It is not yet integrated into local matches. Two-device/weak-network verification and Android performance testing remain; the local 120-client synthetic run missed the 20 Hz timing budget.
 - **Persistence (Deferred):** Supabase is deferred until MVP gameplay and persistence requirements justify it.
 - **Load & concurrency verification:** Supporting 100+ concurrent users is an architectural requirement and target; it has **not** yet been load-tested in Stage 1.
 

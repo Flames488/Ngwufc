@@ -533,6 +533,45 @@
   overflow: hidden;
 }
 
+.ngwu-online-pitch-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+
+.ngwu-online-pitch-frame .ngwu-pitch-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+
+.ngwu-online-pitch-frame .ngwu-pitch-canvas canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none;
+}
+
+.ngwu-three-player-overlay {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ngwu-three-player-overlay canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
 .ngwu-pitch-canvas canvas {
   display: block;
   width: 100% !important;

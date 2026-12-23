@@ -32,6 +32,7 @@ import {
   type LocalControlIntent,
 } from "../../game/input";
 import { createPlayerSpriteDataUri } from "../../game/playerArt";
+import { PITCH_VIEWPORT } from "../../game/pitchViewport";
 import { FIELD_BOUNDS, PROTOTYPE_GOALS } from "../../game/pitchGeometry";
 import {
   createLineupActors,
@@ -792,15 +793,15 @@ export function PhaserPitch({
         const game = new Phaser.Game({
           type: Phaser.AUTO,
           parent: host,
-          width: 960,
-          height: 540,
+          width: PITCH_VIEWPORT.width,
+          height: PITCH_VIEWPORT.height,
           backgroundColor: "#245b37",
           scene: [PitchScene],
           scale: {
             mode: Phaser.Scale.FIT,
             autoCenter: Phaser.Scale.CENTER_BOTH,
-            width: 960,
-            height: 540,
+            width: PITCH_VIEWPORT.width,
+            height: PITCH_VIEWPORT.height,
           },
           render: {
             antialias: true,
