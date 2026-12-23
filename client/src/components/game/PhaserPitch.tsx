@@ -43,6 +43,10 @@ import {
   getPlayerAnimationState,
   stepPlayerEntity,
 } from "../../game/playerEntity";
+import {
+  ThreePlayerOverlay,
+  type ThreePlayerRenderSnapshot,
+} from "./ThreePlayerOverlay";
 
 const PLAYER_RADIUS = 28;
 const PLAYER_RUN_ANIMATION = (number: number) => `ngwu-player-${number}-run`;
@@ -85,6 +89,10 @@ export function PhaserPitch({
   const isMatchFinishedRef = useRef(isMatchFinished);
   const onMatchStateChangeRef = useRef(onMatchStateChange);
   const onPossessionChangeRef = useRef(onPossessionChange);
+  const renderSnapshotRef = useRef<ThreePlayerRenderSnapshot | null>(null);
+  const [threeAvailable, setThreeAvailable] = useState(false);
+  const threeAvailableRef = useRef(threeAvailable);
+  threeAvailableRef.current = threeAvailable;
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
@@ -171,21 +179,7 @@ export function PhaserPitch({
 
             this.cameras.main.setBackgroundColor("#245b37");
 
-            this.add
-              .rectangle(width / 2, height / 2, width - inset * 2, height - inset * 2)
-              .setStrokeStyle(3, 0xdff1d7, 0.9)
-              .setFillStyle(0x2c7044, 1);
-
-            this.add
-              .rectangle(width / 2, height / 2, 3, height - inset * 2, 0xdff1d7, 0.9)
-              .setDepth(1);
-            this.add
-              .circle(width / 2, height / 2, 58)
-              .setStrokeStyle(3, 0xdff1d7, 0.9)
-              .setFillStyle(0x2c7044, 0);
-            this.add
-              .circle(width / 2, height / 2, 4, 0xdff1d7, 1)
-              .setDepth(2);
+            this.drawPitch(width, height, inset);
 
             this.drawPrototypeGoals(width, height, inset);
 
@@ -266,6 +260,7 @@ export function PhaserPitch({
                 ? initialCarrier.teamId
                 : null
             );
+            this.publishRenderSnapshot(0);
           }
 
           update(time: number, delta: number): void {
@@ -412,6 +407,7 @@ export function PhaserPitch({
                 entity.x,
                 entity.y + (isMoving ? 0 : Math.sin(time * 0.003 + index) * 0.7)
               );
+              visual.setVisible(!threeAvailableRef.current);
               visual.setRotation(
                 Math.atan2(entity.facing.y, entity.facing.x) + Math.PI / 2
               );
@@ -492,6 +488,8 @@ export function PhaserPitch({
               this.footballState.ball.position.x,
               this.footballState.ball.position.y
             );
+            this.ballVisual.setVisible(!threeAvailableRef.current);
+            this.selectionRing?.setVisible(!threeAvailableRef.current);
             const carrier = this.playerEntities.find(
               (player) => player.id === this.footballState.ball.carrierId
             );
@@ -501,6 +499,20 @@ export function PhaserPitch({
                 : null
             );
             this.updateHud();
+            this.publishRenderSnapshot(time);
+          }
+
+          private publishRenderSnapshot(serverTime: number): void {
+            if (modeRef.current !== "match") return;
+            renderSnapshotRef.current = {
+              serverTime,
+              controlledPlayerId: this.controlledPlayerId,
+              eventMessage: this.lastEventMessage,
+              game: {
+                actors: this.playerEntities,
+                engine: this.footballState,
+              },
+            };
           }
 
           private reportPossession(teamId: TeamSide | null): void {
@@ -510,16 +522,76 @@ export function PhaserPitch({
           }
 
           private drawPrototypeGoals(width: number, height: number, inset: number) {
-            const goalHeight = (height - inset * 2) * 0.2;
-            const centerY = height / 2;
+            const goal = PROTOTYPE_GOALS[0];
+            if (!goal) return;
+            const goalHeight = goal.maxY - goal.minY;
+            const goalY = (goal.minY + goal.maxY) / 2;
+            for (const goalX of [inset / 2, width - inset / 2]) {
+              this.add
+                .rectangle(goalX, goalY, 28, goalHeight, 0x17402b, 0.72)
+                .setStrokeStyle(3, 0xfaf9ee, 0.98)
+                .setDepth(2);
+              for (let netY = goal.minY + 8; netY < goal.maxY; netY += 12) {
+                this.add
+                  .rectangle(goalX, netY, 22, 1, 0xe7eadc, 0.45)
+                  .setDepth(2);
+              }
+            }
+          }
+
+          private drawPitch(width: number, height: number, inset: number): void {
+            const fieldWidth = width - inset * 2;
+            const fieldHeight = height - inset * 2;
+            const stripeHeight = fieldHeight / 10;
+            for (let stripe = 0; stripe < 10; stripe += 1) {
+              this.add
+                .rectangle(
+                  width / 2,
+                  inset + stripeHeight * (stripe + 0.5),
+                  fieldWidth,
+                  stripeHeight + 1,
+                  stripe % 2 === 0 ? 0x43854a : 0x377740,
+                  1
+                )
+                .setDepth(-2);
+            }
+            for (let blade = 0; blade < 380; blade += 1) {
+              const x = inset + ((blade * 137 + 41) % Math.floor(fieldWidth));
+              const y = inset + ((blade * 83 + 19) % Math.floor(fieldHeight));
+              this.add
+                .rectangle(x, y, 1, 3, blade % 2 ? 0x285e34 : 0x86a957, 0.22)
+                .setDepth(-1);
+            }
+
+            const marking = 0xf3f2df;
             this.add
-              .rectangle(inset / 2, centerY, 20, goalHeight, 0x143a26, 1)
-              .setStrokeStyle(2, 0xf0c85c, 0.95)
+              .rectangle(width / 2, height / 2, fieldWidth, fieldHeight, 0xffffff, 0)
+              .setStrokeStyle(3, marking, 0.94)
               .setDepth(1);
             this.add
-              .rectangle(width - inset / 2, centerY, 20, goalHeight, 0x143a26, 1)
-              .setStrokeStyle(2, 0xf0c85c, 0.95)
+              .rectangle(width / 2, height / 2, 3, fieldHeight, marking, 0.9)
               .setDepth(1);
+            this.add
+              .circle(width / 2, height / 2, 58)
+              .setStrokeStyle(3, marking, 0.92)
+              .setFillStyle(0xffffff, 0);
+            this.add.circle(width / 2, height / 2, 4, marking).setDepth(2);
+            const boxHeight = 220;
+            const boxDepth = 110;
+            for (const side of ["left", "right"] as const) {
+              const x = side === "left" ? inset + boxDepth / 2 : width - inset - boxDepth / 2;
+              this.add
+                .rectangle(x, height / 2, boxDepth, boxHeight, 0xffffff, 0)
+                .setStrokeStyle(2.5, marking, 0.92)
+                .setDepth(1);
+              const smallX = side === "left" ? inset + 17 : width - inset - 17;
+              this.add
+                .rectangle(smallX, height / 2, 34, 96, 0xffffff, 0)
+                .setStrokeStyle(2, marking, 0.9)
+                .setDepth(1);
+              const spotX = side === "left" ? inset + 76 : width - inset - 76;
+              this.add.circle(spotX, height / 2, 3, marking).setDepth(2);
+            }
           }
 
           private getInitialPlayers(): LineupActor[] {
@@ -826,12 +898,21 @@ export function PhaserPitch({
 
   return (
     <div className={`ngwu-pitch-preview${mode === "match" ? " ngwu-pitch-preview--match" : ""}`}>
-      <div
-        ref={hostRef}
-        className="ngwu-pitch-canvas"
-        role="img"
-        aria-label={`NGWU FC local ${mode === "match" ? "4v4 match" : "training pitch"} for ${teamLabel}`}
-      />
+      <div className="ngwu-online-pitch-frame">
+        <div
+          ref={hostRef}
+          className="ngwu-pitch-canvas"
+          role="img"
+          aria-label={`NGWU FC local ${mode === "match" ? "4v4 match" : "training pitch"} for ${teamLabel}`}
+        />
+        {mode === "match" ? (
+          <ThreePlayerOverlay
+            renderSnapshotRef={renderSnapshotRef}
+            teamSide={playerTeam}
+            onAvailabilityChange={setThreeAvailable}
+          />
+        ) : null}
+      </div>
       <div className="ngwu-pitch-caption" aria-live="polite">
         <strong>{teamLabel}</strong>
         <span>

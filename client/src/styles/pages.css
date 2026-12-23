@@ -572,6 +572,25 @@
   height: 100% !important;
 }
 
+.ngwu-three-player-status {
+  position: absolute;
+  z-index: 1;
+  bottom: 0.6rem;
+  left: 50%;
+  max-width: 90%;
+  overflow: hidden;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(5, 12, 8, 0.72);
+  color: #fff7da;
+  font-size: clamp(0.62rem, 0.85vw, 0.8rem);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
 .ngwu-pitch-canvas canvas {
   display: block;
   width: 100% !important;
