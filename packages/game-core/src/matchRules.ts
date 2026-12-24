@@ -21,8 +21,11 @@ export interface MatchState {
   readonly score: Readonly<Record<TeamSide, number>>;
   readonly elapsedSeconds: number;
   readonly restart: MatchRestart | null;
+  readonly restartCountdownSeconds: number | null;
   readonly lastEvent: string;
 }
+
+export const KICKOFF_COUNTDOWN_SECONDS = 3;
 
 export function createMatchState(
   initialKickoffTeam: TeamSide,
@@ -37,6 +40,7 @@ export function createMatchState(
       team: initialKickoffTeam,
       position: centerOf(bounds),
     },
+    restartCountdownSeconds: KICKOFF_COUNTDOWN_SECONDS,
     lastEvent: `Team ${initialKickoffTeam} kickoff`,
   };
 }
@@ -45,6 +49,26 @@ export function advanceMatchClock(
   state: MatchState,
   elapsedSeconds: number
 ): MatchState {
+  if (
+    state.phase === "restartPending" &&
+    state.restart?.kind === "kickoff" &&
+    state.restartCountdownSeconds !== null &&
+    Number.isFinite(elapsedSeconds) &&
+    elapsedSeconds > 0
+  ) {
+    const remaining = Math.max(
+      0,
+      state.restartCountdownSeconds - elapsedSeconds
+    );
+    if (remaining === 0) {
+      return startMatchRestart({
+        ...state,
+        restartCountdownSeconds: 0,
+      });
+    }
+    return { ...state, restartCountdownSeconds: remaining };
+  }
+
   if (
     state.phase !== "inPlay" ||
     !Number.isFinite(elapsedSeconds) ||
@@ -61,6 +85,7 @@ export function startMatchRestart(state: MatchState): MatchState {
     ...state,
     phase: "inPlay",
     restart: null,
+    restartCountdownSeconds: null,
     lastEvent: `${state.restart.kind} · Team ${state.restart.team}`,
   };
 }
@@ -71,6 +96,7 @@ export function finishMatch(state: MatchState): MatchState {
     ...state,
     phase: "finished",
     restart: null,
+    restartCountdownSeconds: null,
     lastEvent: `Match ended · ${state.score.A}–${state.score.B}`,
   };
 }
@@ -82,7 +108,7 @@ export function applyMatchEvents(
   bounds: PitchBounds,
   actors: readonly FootballActor[]
 ): MatchState {
-  if (state.phase === "finished") return state;
+  if (state.phase !== "inPlay") return state;
   const goal = events.find(
     (event): event is Extract<FootballEvent, { type: "goal-detected" }> =>
       event.type === "goal-detected"
@@ -102,6 +128,7 @@ export function applyMatchEvents(
         team: restartingTeam,
         position: centerOf(bounds),
       },
+      restartCountdownSeconds: KICKOFF_COUNTDOWN_SECONDS,
       lastEvent: `Goal · Team ${scoringTeam} · Team ${restartingTeam} kickoff`,
     };
   }
@@ -117,6 +144,7 @@ export function applyMatchEvents(
     ...state,
     phase: "restartPending",
     restart,
+    restartCountdownSeconds: null,
     lastEvent: `${restart.kind} · Team ${restart.team}`,
   };
 }

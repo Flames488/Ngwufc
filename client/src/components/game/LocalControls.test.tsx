@@ -111,6 +111,59 @@ describe("local keyboard and touch controls", () => {
     expect(onIntentChange).toHaveBeenLastCalledWith(IDLE_CONTROL_INTENT);
   });
 
+  it("clears movement when a joystick pointer is interrupted or the window blurs", () => {
+    enablePointerEvents();
+    const onIntentChange = vi.fn();
+    render(
+      <LocalControls
+        intent={IDLE_CONTROL_INTENT}
+        onIntentChange={onIntentChange}
+      />
+    );
+    const joystick = screen.getByRole("button", {
+      name: "Move player with the 360-degree joystick",
+    });
+    vi.spyOn(joystick, "getBoundingClientRect").mockReturnValue({
+      x: 0,
+      y: 0,
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 200,
+      width: 200,
+      height: 200,
+      toJSON: () => ({}),
+    });
+
+    fireEvent.pointerDown(joystick, {
+      pointerId: 7,
+      clientX: 100,
+      clientY: 100,
+    });
+    fireEvent.pointerMove(joystick, {
+      pointerId: 7,
+      clientX: 160,
+      clientY: 100,
+    });
+    expect(onIntentChange.mock.calls.at(-1)?.[0].move.x).toBeGreaterThan(0);
+
+    fireEvent.pointerCancel(joystick, { pointerId: 7 });
+    expect(onIntentChange).toHaveBeenLastCalledWith(IDLE_CONTROL_INTENT);
+
+    fireEvent.pointerDown(joystick, {
+      pointerId: 8,
+      clientX: 100,
+      clientY: 100,
+    });
+    fireEvent.pointerMove(joystick, {
+      pointerId: 8,
+      clientX: 160,
+      clientY: 100,
+    });
+    fireEvent.blur(window);
+    expect(onIntentChange).toHaveBeenLastCalledWith(IDLE_CONTROL_INTENT);
+  });
+
   it("charges a shot and only recognizes a deliberate hold-and-swipe as power shot", () => {
     enablePointerEvents();
     const onIntentChange = vi.fn();

@@ -5,8 +5,9 @@ import {
   createLineupActors,
   createManualLineup,
   getStartingPosition,
-  OUTFIELD_FORMATION,
   PLAYERS_PER_TEAM,
+  resetLineupActors,
+  setLineupFormation,
   substitutePlayer,
 } from "./teamManagement";
 
@@ -21,7 +22,8 @@ describe("team management", () => {
       lineup.starters
         .filter(({ role }) => role !== "goalkeeper")
         .map(({ role }) => role)
-    ).toEqual(OUTFIELD_FORMATION);
+    ).toEqual(["midfielder", "midfielder", "forward"]);
+    expect(lineup.formation).toBe("1-2-1");
     expect(
       new Set([
         ...lineup.starters.map(({ player }) => player.number),
@@ -44,6 +46,34 @@ describe("team management", () => {
     expect(selection.starters.every(
       ({ player }) => player.baseRatingLabel === "Equal Base Rating"
     )).toBe(true);
+  });
+
+  it("assigns the selected outfield roles for both supported formations", () => {
+    const compactAttack = createManualLineup(TEAM_A_ROSTER, {
+      starterNumbers: [1, 3, 5, 7],
+      goalkeeperNumber: 1,
+      formation: "1-1-2",
+    });
+    const balanced = setLineupFormation(compactAttack, "1-2-1");
+
+    expect(compactAttack.starters.map(({ role }) => role)).toEqual([
+      "goalkeeper",
+      "defender",
+      "forward",
+      "forward",
+    ]);
+    expect(balanced.starters.map(({ role }) => role)).toEqual([
+      "goalkeeper",
+      "midfielder",
+      "midfielder",
+      "forward",
+    ]);
+    expect(balanced.starters.map(({ player }) => player.number)).toEqual([
+      1, 3, 5, 7,
+    ]);
+    expect(balanced.substitutes.map(({ number }) => number)).toEqual(
+      compactAttack.substitutes.map(({ number }) => number)
+    );
   });
 
   it("rejects incomplete lineups and goalkeepers outside the selected four", () => {
@@ -80,14 +110,28 @@ describe("team management", () => {
       .toMatchObject({ player: { number: 1 }, role: "goalkeeper" });
   });
 
-  it("places the 1-1-1 outfield line and goalkeeper symmetrically", () => {
+  it("places the goalkeeper and outfielders in spaced formation lanes", () => {
     const bounds = { minX: 0, maxX: 960, minY: 0, maxY: 540 };
     const keeperA = getStartingPosition("goalkeeper", "A", bounds);
-    const defenderA = getStartingPosition("defender", "A", bounds);
+    const midfielderTop = getStartingPosition(
+      "midfielder",
+      "A",
+      bounds,
+      "1-2-1",
+      0
+    );
+    const midfielderBottom = getStartingPosition(
+      "midfielder",
+      "A",
+      bounds,
+      "1-2-1",
+      1
+    );
     const forwardB = getStartingPosition("forward", "B", bounds);
 
     expect(keeperA).toEqual({ x: 38, y: 270 });
-    expect(defenderA.x).toBeGreaterThan(keeperA.x);
+    expect(midfielderTop.x).toBeGreaterThan(keeperA.x);
+    expect(midfielderTop.y).not.toBe(midfielderBottom.y);
     expect(forwardB.x).toBeLessThan(960 - keeperA.x);
     expect(forwardB.y).toBe(270);
   });
@@ -111,5 +155,15 @@ describe("team management", () => {
     expect(actors.filter(({ teamId }) => teamId === "B")).toHaveLength(4);
     expect(new Set(actors.map(({ id }) => id)).size).toBe(8);
     expect(actors.filter(({ role }) => role === "goalkeeper")).toHaveLength(2);
+    expect(new Set(actors.map(({ y }) => y)).size).toBeGreaterThan(2);
+
+    const reset = resetLineupActors(
+      actors.map((actor) => ({ ...actor, x: 480, y: 270 })),
+      bounds
+    );
+    expect(new Set(reset.map(({ y }) => y)).size).toBeGreaterThan(2);
+    expect(reset.every(({ velocityX, velocityY, stamina }) =>
+      velocityX === 0 && velocityY === 0 && stamina === 1
+    )).toBe(true);
   });
 });

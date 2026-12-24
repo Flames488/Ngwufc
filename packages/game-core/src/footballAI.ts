@@ -157,7 +157,7 @@ function getTarget(
   }
 
   if (actor.role === "goalkeeper") {
-    return goalkeeperTarget(actor, ball.position, pitchCenterY, bounds);
+    return goalkeeperTarget(actor, ball, pitchCenterY, bounds);
   }
 
   if (
@@ -188,10 +188,24 @@ function getTarget(
 
   if (carrier?.teamId === actor.teamId) {
     const lane = laneDirection(actor, carrier);
+    const roleDepth =
+      actor.role === "defender"
+        ? -34
+        : actor.role === "midfielder"
+          ? 72
+          : actor.role === "forward"
+            ? 142
+            : 110;
+    const laneWidth =
+      actor.role === "defender"
+        ? 38
+        : actor.role === "midfielder"
+          ? 68
+          : 96;
     return clampTarget(
       {
-        x: carrier.x + attackDirection * 110,
-        y: carrier.y + lane * 78,
+        x: carrier.x + attackDirection * roleDepth,
+        y: carrier.y + lane * laneWidth,
       },
       actor.radius,
       bounds
@@ -216,10 +230,17 @@ function coverTarget(
   bounds: PitchBounds
 ) {
   const lane = laneDirection(actor, reference);
+  const coverDepth =
+    actor.role === "defender"
+      ? 46
+      : actor.role === "midfielder"
+        ? 74
+        : 96;
+  const laneWidth = actor.role === "defender" ? 34 : 52;
   return clampTarget(
     {
-      x: reference.x - attackDirection * 88,
-      y: reference.y + lane * 52,
+      x: reference.x - attackDirection * coverDepth,
+      y: reference.y + lane * laneWidth,
     },
     actor.radius,
     bounds
@@ -228,7 +249,7 @@ function coverTarget(
 
 function goalkeeperTarget(
   actor: FootballActor,
-  ball: { readonly x: number; readonly y: number },
+  ball: FootballBallState,
   pitchCenterY: number,
   bounds: PitchBounds
 ) {
@@ -238,18 +259,25 @@ function goalkeeperTarget(
     : bounds.maxX - actor.radius - 12;
   const dangerRange = 190;
   const isBallNearGoal = isLeftKeeper
-    ? ball.x <= goalLine + dangerRange
-    : ball.x >= goalLine - dangerRange;
+    ? ball.position.x <= goalLine + dangerRange
+    : ball.position.x >= goalLine - dangerRange;
   const x = isBallNearGoal
     ? isLeftKeeper
-      ? Math.max(goalLine, Math.min(goalLine + 90, ball.x))
-      : Math.min(goalLine, Math.max(goalLine - 90, ball.x))
+      ? Math.max(goalLine, Math.min(goalLine + 90, ball.position.x))
+      : Math.min(goalLine, Math.max(goalLine - 90, ball.position.x))
     : goalLine;
+  const distanceToGoal = goalLine - ball.position.x;
+  const travelSeconds =
+    ball.velocity.x !== 0 ? distanceToGoal / ball.velocity.x : -1;
+  const predictedY =
+    travelSeconds > 0 && travelSeconds < 1.4
+      ? ball.position.y + ball.velocity.y * travelSeconds
+      : ball.position.y;
 
   return {
     x,
     y: clampTarget(
-      { x, y: ball.y },
+      { x, y: predictedY },
       actor.radius,
       {
         ...bounds,

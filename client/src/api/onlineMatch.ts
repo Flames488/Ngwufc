@@ -43,6 +43,19 @@ export function applyOnlineRoomTick(
     return snapshot;
   }
 
+  let previousActorActions = snapshot.game.engine.previousActorActions;
+  if (tick.actorActions?.length === snapshot.game.actors.length) {
+    const updatedActions: Record<
+      string,
+      LocalControlIntent["action"]
+    > = {};
+    snapshot.game.actors.forEach((actor, index) => {
+      const action = tick.actorActions?.[index];
+      if (action) updatedActions[actor.id] = action;
+    });
+    previousActorActions = updatedActions;
+  }
+
   return {
     ...snapshot,
     serverTime: tick.serverTime,
@@ -61,7 +74,9 @@ export function applyOnlineRoomTick(
         ball: {
           position: { x: tick.ball[0], y: tick.ball[1] },
           carrierId: tick.ball[2],
+          height: tick.ball[3] ?? snapshot.game.engine.ball.height ?? 0,
         },
+        previousActorActions,
       },
       match: {
         phase: tick.phase,

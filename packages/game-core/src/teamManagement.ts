@@ -1,5 +1,9 @@
 import type { RosterPlayer, TeamSide } from "./roster.js";
-import type { FootballActor, Vector2 } from "./footballEngine.js";
+import type {
+  FootballActor,
+  FootballFormation,
+  Vector2,
+} from "./footballEngine.js";
 import type { MatchPhase } from "./matchRules.js";
 import type { PitchBounds } from "./playerEntity.js";
 
@@ -10,7 +14,13 @@ export const OUTFIELD_FORMATION = [
   "forward",
 ] as const;
 
-export type LineupRole = "goalkeeper" | (typeof OUTFIELD_FORMATION)[number];
+export type Formation = FootballFormation;
+export type LineupRole = "goalkeeper" | "defender" | "midfielder" | "forward";
+
+const FORMATION_ROLES: Readonly<Record<Formation, readonly LineupRole[]>> = {
+  "1-1-2": ["defender", "forward", "forward"],
+  "1-2-1": ["midfielder", "midfielder", "forward"],
+};
 
 export interface LineupPlayer {
   readonly player: RosterPlayer;
@@ -19,6 +29,7 @@ export interface LineupPlayer {
 
 export interface TeamLineup {
   readonly team: TeamSide;
+  readonly formation: Formation;
   readonly starters: readonly LineupPlayer[];
   readonly substitutes: readonly RosterPlayer[];
 }
@@ -29,16 +40,19 @@ export interface LineupActor extends FootballActor {
   readonly teamId: TeamSide;
   readonly player: RosterPlayer;
   readonly role: LineupRole;
+  readonly formation: Formation;
 }
 
 export interface LineupSelection {
   readonly starterNumbers: readonly number[];
   readonly goalkeeperNumber: number;
+  readonly formation?: Formation;
 }
 
 export function createFairLineup(
   roster: readonly RosterPlayer[],
-  random: () => number = Math.random
+  random: () => number = Math.random,
+  formation: Formation = "1-2-1"
 ): TeamLineup {
   validateRoster(roster);
   const shuffled = shuffle(roster, random);
@@ -48,6 +62,7 @@ export function createFairLineup(
   return createManualLineup(roster, {
     starterNumbers: starters.map(({ number }) => number),
     goalkeeperNumber: goalkeeper.number,
+    formation,
   });
 }
 
@@ -80,6 +95,8 @@ export function createManualLineup(
   }
 
   let outfieldIndex = 0;
+  const formation = selection.formation ?? "1-2-1";
+  const roles = FORMATION_ROLES[formation];
   const starters = selectedPlayers.map((player): LineupPlayer => {
     if (player.number === goalkeeper.number) {
       return { player, role: "goalkeeper" };
@@ -87,15 +104,36 @@ export function createManualLineup(
 
     return {
       player,
-      role: OUTFIELD_FORMATION[outfieldIndex++],
+      role: roles[outfieldIndex++] ?? "forward",
     };
   });
 
   return {
     team: roster[0].team,
+    formation,
     starters,
     substitutes: roster.filter((player) => !starterNumbers.has(player.number)),
   };
+}
+
+export function setLineupFormation(
+  lineup: TeamLineup,
+  formation: Formation
+): TeamLineup {
+  const roster = [
+    ...lineup.starters.map(({ player }) => player),
+    ...lineup.substitutes,
+  ];
+  const goalkeeper = lineup.starters.find(
+    ({ role }) => role === "goalkeeper"
+  );
+  if (!goalkeeper) throw new Error("A lineup must contain a goalkeeper.");
+
+  return createManualLineup(roster, {
+    starterNumbers: lineup.starters.map(({ player }) => player.number),
+    goalkeeperNumber: goalkeeper.player.number,
+    formation,
+  });
 }
 
 export function createLineupActors(
@@ -103,20 +141,60 @@ export function createLineupActors(
   bounds: PitchBounds,
   radius = 28
 ): readonly LineupActor[] {
-  return (["A", "B"] as const).flatMap((team) =>
-    lineups[team].starters.map(({ player, role }) => {
-      const position = getStartingPosition(role, team, bounds);
+  return (["A", "B"] as const).flatMap((team) => {
+    const lineup = lineups[team];
+    const roleIndexes = new Map<LineupRole, number>();
+    return lineup.starters.map(({ player, role }) => {
+      const roleIndex = roleIndexes.get(role) ?? 0;
+      roleIndexes.set(role, roleIndex + 1);
+      const position = getStartingPosition(
+        role,
+        team,
+        bounds,
+        lineup.formation,
+        roleIndex
+      );
       return {
         id: `player-${player.number}`,
         teamId: team,
         player,
         role,
+        formation: lineup.formation,
         radius,
         ...position,
         facing: { x: team === "A" ? 1 : -1, y: 0 },
+        velocityX: 0,
+        velocityY: 0,
+        stamina: 1,
       };
     })
-  );
+  });
+}
+
+export function resetLineupActors(
+  actors: readonly LineupActor[],
+  bounds: PitchBounds
+): LineupActor[] {
+  const roleIndexes = new Map<string, number>();
+  return actors.map((actor) => {
+    const key = `${actor.teamId}:${actor.role}`;
+    const roleIndex = roleIndexes.get(key) ?? 0;
+    roleIndexes.set(key, roleIndex + 1);
+    return {
+      ...actor,
+      ...getStartingPosition(
+        actor.role,
+        actor.teamId,
+        bounds,
+        actor.formation,
+        roleIndex
+      ),
+      facing: { x: actor.teamId === "A" ? 1 : -1, y: 0 },
+      velocityX: 0,
+      velocityY: 0,
+      stamina: 1,
+    };
+  });
 }
 
 export function substitutePlayer(
@@ -154,25 +232,43 @@ export function substitutePlayer(
 export function getStartingPosition(
   role: LineupRole,
   team: TeamSide,
-  bounds: PitchBounds
+  bounds: PitchBounds,
+  formation: Formation = "1-2-1",
+  roleIndex = 0
 ): Vector2 {
-  const direction = team === "A" ? 1 : -1;
   const centerY = (bounds.minY + bounds.maxY) / 2;
   const depth = bounds.maxX - bounds.minX;
-  const distanceFromGoal = {
-    goalkeeper: 38,
-    defender: depth * 0.24,
-    midfielder: depth * 0.43,
-    forward: depth * 0.65,
-  }[role];
-  const x =
-    team === "A"
-      ? bounds.minX + distanceFromGoal
-      : bounds.maxX - distanceFromGoal;
+  const fieldHeight = bounds.maxY - bounds.minY;
+  const distancesFromGoal: Readonly<Record<LineupRole, number>> =
+    formation === "1-1-2"
+      ? {
+          goalkeeper: 38,
+          defender: depth * 0.24,
+          midfielder: depth * 0.43,
+          forward: depth * 0.65,
+        }
+      : {
+          goalkeeper: 38,
+          defender: depth * 0.24,
+          midfielder: depth * 0.34,
+          forward: depth * 0.65,
+        };
+  const distanceFromGoal = distancesFromGoal[role];
+  const x = team === "A"
+    ? bounds.minX + distanceFromGoal
+    : bounds.maxX - distanceFromGoal;
+  const laneOffset =
+    role === "midfielder" && formation === "1-2-1"
+      ? fieldHeight * 0.16
+      : role === "forward" && formation === "1-1-2"
+        ? fieldHeight * 0.18
+        : 0;
+  const laneDirection = roleIndex % 2 === 0 ? -1 : 1;
+  const y = centerY + laneOffset * laneDirection;
 
   return {
     x: Math.max(bounds.minX + 32, Math.min(bounds.maxX - 32, x)),
-    y: centerY,
+    y: Math.max(bounds.minY + 32, Math.min(bounds.maxY - 32, y)),
   };
 }
 

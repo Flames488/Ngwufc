@@ -18,6 +18,7 @@ export interface ThreePlayerRenderSnapshot {
       readonly id: string;
       readonly teamId: TeamSide;
       readonly player: { readonly number: number };
+      readonly role?: "goalkeeper" | "defender" | "midfielder" | "forward";
       readonly x: number;
       readonly y: number;
       readonly facing: { readonly x: number; readonly y: number };
@@ -25,8 +26,11 @@ export interface ThreePlayerRenderSnapshot {
     readonly engine: {
       readonly ball: {
         readonly position: { readonly x: number; readonly y: number };
+        readonly velocity?: { readonly x: number; readonly y: number };
         readonly carrierId: string | null;
+        readonly height?: number;
       };
+      readonly previousActions?: LocalActionIntent;
       readonly previousActorActions?: Readonly<Record<string, LocalActionIntent>>;
     };
     readonly controlledPlayerIds?: Readonly<Record<TeamSide, string>>;
@@ -89,11 +93,15 @@ export function ThreePlayerOverlay({
     const movementSpeeds = new Map<string, number>();
     const actionAnimations = new Map<
       string,
-      { until: number; kind: "kick" | "tackle" | "slide" }
+      { until: number; kind: "kick" | "tackle" | "slide" | "dive" }
     >();
+    const previousActions = new Map<string, LocalActionIntent>();
+    const keeperThreats = new Map<string, boolean>();
     let previousServerTime = 0;
     let selectionRing: Mesh | null = null;
     let ballVisual: Mesh | null = null;
+    let ballShadow: Mesh | null = null;
+    let previousBallPosition: { x: number; y: number } | null = null;
 
     const releaseObject = (
       object: import("three").Object3D,
@@ -129,8 +137,12 @@ export function ThreePlayerOverlay({
       }
       rigs.clear();
       previousPositions.clear();
+      previousActions.clear();
+      keeperThreats.clear();
       selectionRing = null;
       ballVisual = null;
+      ballShadow = null;
+      previousBallPosition = null;
     };
 
     const teardown = () => {
@@ -342,6 +354,10 @@ export function ThreePlayerOverlay({
               color: isHome ? 0xf1eee3 : 0x17613c,
               roughness: 0.8,
             });
+            const boots = new THREE.MeshStandardMaterial({
+              color: 0x171915,
+              roughness: 0.66,
+            });
             const skin = new THREE.MeshStandardMaterial({
               color: SKIN_TONES[(number - 1) % SKIN_TONES.length],
               roughness: 0.86,
@@ -368,20 +384,20 @@ export function ThreePlayerOverlay({
               const leg = new THREE.Group();
               leg.position.set(x, -10, 0);
               const upper = new THREE.Mesh(
-                new THREE.CapsuleGeometry(4.2, 13, 3, 8),
+                new THREE.CapsuleGeometry(3.5, 14, 3, 8),
                 skin
               );
-              upper.position.y = -7;
+              upper.position.y = -7.5;
               const sock = new THREE.Mesh(
-                new THREE.CapsuleGeometry(3.9, 9, 3, 8),
+                new THREE.CapsuleGeometry(3.4, 11, 3, 8),
                 socks
               );
-              sock.position.y = -20;
+              sock.position.y = -20.5;
               const boot = new THREE.Mesh(
-                new THREE.CapsuleGeometry(4, 8, 3, 8),
-                kitShade
+                new THREE.CapsuleGeometry(3.3, 7, 3, 8),
+                boots
               );
-              boot.position.set(0, -29, 5);
+              boot.position.set(0, -29, 4);
               leg.add(upper, sock, boot);
               return leg;
             };
@@ -390,17 +406,22 @@ export function ThreePlayerOverlay({
               const arm = new THREE.Group();
               arm.position.set(x, 16, 0);
               const sleeve = new THREE.Mesh(
-                new THREE.CapsuleGeometry(4, 10, 3, 8),
+                new THREE.CapsuleGeometry(3.4, 10, 3, 8),
                 kit
               );
               sleeve.position.y = -4;
               sleeve.rotation.z = x < 0 ? -0.1 : 0.1;
-              const hand = new THREE.Mesh(
-                new THREE.SphereGeometry(4.2, 12, 8),
+              const forearm = new THREE.Mesh(
+                new THREE.CapsuleGeometry(2.8, 8, 3, 8),
                 skin
               );
-              hand.position.y = -15;
-              arm.add(sleeve, hand);
+              forearm.position.y = -12;
+              const hand = new THREE.Mesh(
+                new THREE.SphereGeometry(3.3, 12, 8),
+                skin
+              );
+              hand.position.y = -19;
+              arm.add(sleeve, forearm, hand);
               return arm;
             };
 
@@ -410,15 +431,26 @@ export function ThreePlayerOverlay({
             const rightArm = createArm(18);
 
             const shorts = new THREE.Mesh(
-              new THREE.CapsuleGeometry(11, 6, 3, 10),
+              new THREE.CapsuleGeometry(9.5, 6, 3, 10),
               kitShade
             );
             shorts.position.y = -13;
             const torso = new THREE.Mesh(
-              new THREE.CapsuleGeometry(13, 18, 4, 12),
+              new THREE.CylinderGeometry(8.5, 10.5, 23, 12),
               kit
             );
             torso.position.y = 8;
+            const shoulders = new THREE.Mesh(
+              new THREE.SphereGeometry(10.5, 14, 10),
+              kit
+            );
+            shoulders.scale.set(1.2, 0.58, 0.78);
+            shoulders.position.set(0, 17.5, 0);
+            const neck = new THREE.Mesh(
+              new THREE.CylinderGeometry(2.8, 3.2, 7, 10),
+              skin
+            );
+            neck.position.y = 24;
             const numberCanvas = document.createElement("canvas");
             numberCanvas.width = 64;
             numberCanvas.height = 64;
@@ -441,21 +473,21 @@ export function ThreePlayerOverlay({
                 side: THREE.DoubleSide,
               })
             );
-            numberBadge.position.set(0, 8, 12.5);
+            numberBadge.position.set(0, 8, 10.2);
             const trim = new THREE.Mesh(
-              new THREE.TorusGeometry(11, 1.4, 6, 24),
+              new THREE.TorusGeometry(9, 1, 6, 24),
               gold
             );
-            trim.position.set(0, 0, 23);
+            trim.position.set(0, 18, 0);
             trim.rotation.x = Math.PI / 2;
             const head = new THREE.Mesh(
-              new THREE.SphereGeometry(9.5, 16, 12),
+              new THREE.SphereGeometry(6.8, 16, 12),
               skin
             );
-            head.position.set(0, 36, 0);
+            head.position.set(0, 35, 0);
             const hair = new THREE.Mesh(
               new THREE.SphereGeometry(
-                9.9,
+                7.1,
                 16,
                 10,
                 0,
@@ -464,15 +496,17 @@ export function ThreePlayerOverlay({
                 Math.PI * 0.48
               ),
               new THREE.MeshStandardMaterial({
-                color: 0x171611,
+                color: [0x171611, 0x32271f, 0x201c18, 0x453526][number % 4],
                 roughness: 1,
               })
             );
-            hair.position.set(0, 39, 0);
+            hair.position.set(0, 37, 0);
 
             body.add(
               torso,
+              shoulders,
               shorts,
+              neck,
               numberBadge,
               trim,
               head,
@@ -504,6 +538,17 @@ export function ThreePlayerOverlay({
           );
           ballVisual.position.z = 9;
           scene.add(ballVisual);
+          ballShadow = new THREE.Mesh(
+            new THREE.CircleGeometry(8, 16),
+            new THREE.MeshBasicMaterial({
+              color: 0x07110c,
+              transparent: true,
+              opacity: 0.32,
+              depthWrite: false,
+            })
+          );
+          ballShadow.position.z = 0.5;
+          scene.add(ballShadow);
 
           const resize = () => {
             if (!renderer) return;
@@ -549,6 +594,14 @@ export function ThreePlayerOverlay({
                     previousServerTime === 0
                       ? 0
                       : Math.max(0.001, (serverTime - previousServerTime) / 1000);
+                  const ballPosition = game.engine.ball.position;
+                  const ballSpeed =
+                    elapsedSeconds > 0 && previousBallPosition
+                      ? Math.hypot(
+                          ballPosition.x - previousBallPosition.x,
+                          ballPosition.y - previousBallPosition.y
+                        ) / elapsedSeconds
+                      : 0;
                   for (const actor of game.actors) {
                     const previous = previousPositions.get(actor.id);
                     const distance = previous
@@ -558,15 +611,43 @@ export function ThreePlayerOverlay({
                     movementSpeeds.set(actor.id, speed);
                     if (speed > 12) movingUntil.set(actor.id, time + 220);
                     previousPositions.set(actor.id, { x: actor.x, y: actor.y });
-                    const action = game.engine.previousActorActions?.[actor.id];
-                    if (action?.slide) {
+                    const action =
+                      actor.id === currentSnapshot?.controlledPlayerId
+                        ? game.engine.previousActions
+                        : game.engine.previousActorActions?.[actor.id];
+                    const previousAction = previousActions.get(actor.id);
+                    if (action?.slide && !previousAction?.slide) {
                       actionAnimations.set(actor.id, { until: time + 420, kind: "slide" });
-                    } else if (action?.tackle) {
+                    } else if (action?.tackle && !previousAction?.tackle) {
                       actionAnimations.set(actor.id, { until: time + 360, kind: "tackle" });
-                    } else if (action?.shoot || action?.pass || action?.through || action?.clear) {
+                    } else if (
+                      (action?.shoot && !previousAction?.shoot) ||
+                      (action?.pass && !previousAction?.pass) ||
+                      (action?.through && !previousAction?.through) ||
+                      (action?.clear && !previousAction?.clear)
+                    ) {
                       actionAnimations.set(actor.id, { until: time + 320, kind: "kick" });
                     }
+                    if (action) previousActions.set(actor.id, action);
+
+                    if (actor.role === "goalkeeper") {
+                      const threat =
+                        game.engine.ball.carrierId === null &&
+                        ballSpeed > 190 &&
+                        Math.hypot(
+                          actor.x - ballPosition.x,
+                          actor.y - ballPosition.y
+                        ) < 170;
+                      if (threat && !keeperThreats.get(actor.id)) {
+                        actionAnimations.set(actor.id, {
+                          until: time + 420,
+                          kind: "dive",
+                        });
+                      }
+                      keeperThreats.set(actor.id, threat);
+                    }
                   }
+                  previousBallPosition = { ...ballPosition };
                   previousServerTime = serverTime;
                 }
 
@@ -579,7 +660,9 @@ export function ThreePlayerOverlay({
 
                   const moving = (movingUntil.get(actor.id) ?? 0) > time;
                   const speed = movementSpeeds.get(actor.id) ?? 0;
-                  const running = speed > 95;
+                  const walking = speed > 12 && speed <= 95;
+                  const running = speed > 95 && speed <= 205;
+                  const sprinting = speed > 205;
                   const dribbling = game.engine.ball.carrierId === actor.id;
                   const actionAnimation = actionAnimations.get(actor.id);
                   const actionActive = (actionAnimation?.until ?? 0) > time;
@@ -594,9 +677,17 @@ export function ThreePlayerOverlay({
                     1 / 60
                   );
 
+                  const gaitFrequency =
+                    0.008 + Math.min(speed, 250) * 0.00003;
+                  const gaitAmplitude = sprinting
+                    ? 0.72
+                    : running
+                      ? 0.5
+                      : walking
+                        ? 0.22
+                        : 0;
                   const gait = moving
-                    ? Math.sin(time * (running ? 0.015 : 0.009)) *
-                      (running ? 0.5 : 0.28)
+                    ? Math.sin(time * gaitFrequency) * gaitAmplitude
                     : 0;
                   const dribbleTap = dribbling && moving ? Math.sin(time * 0.01) * 0.18 : 0;
                   const actionPhase = actionActive
@@ -613,11 +704,25 @@ export function ThreePlayerOverlay({
                   const isTackling =
                     actionActive && actionAnimation?.kind === "tackle";
                   const isSliding = actionActive && actionAnimation?.kind === "slide";
+                  const isDiving = actionActive && actionAnimation?.kind === "dive";
+                  const diveDirection =
+                    game.engine.ball.position.y < actor.y ? -1 : 1;
                   rig.body.rotation.x =
-                    Math.PI / 2 + (isSliding ? -0.95 : isTackling ? -0.48 : 0);
+                    Math.PI / 2 +
+                    (isSliding
+                      ? -0.95
+                      : isTackling
+                        ? -0.48
+                        : isDiving
+                          ? -0.8
+                          : sprinting
+                            ? -0.12
+                            : 0);
+                  rig.body.rotation.y = isDiving ? diveDirection * 0.72 : 0;
+                  rig.body.position.x = isDiving ? diveDirection * 5 : 0;
                   rig.body.position.z =
                     39 -
-                    (isSliding ? 15 : isTackling ? 7 : 0) +
+                    (isSliding ? 15 : isTackling ? 7 : isDiving ? 8 : 0) +
                     (!moving && !actionActive ? Math.sin(time * 0.003) * 0.55 : 0);
                 }
 
@@ -630,6 +735,8 @@ export function ThreePlayerOverlay({
                   movingUntil.delete(id);
                   movementSpeeds.delete(id);
                   actionAnimations.delete(id);
+                  previousActions.delete(id);
+                  keeperThreats.delete(id);
                 }
 
                 const selected = game.actors.find(
@@ -653,7 +760,15 @@ export function ThreePlayerOverlay({
                     game.engine.ball.position.x,
                     game.engine.ball.position.y
                   );
-                  ballVisual.position.set(position.x, position.y, 9);
+                  const height = game.engine.ball.height ?? 0;
+                  ballVisual.position.set(position.x, position.y, 9 + height);
+                  if (ballShadow) {
+                    ballShadow.position.set(position.x, position.y, 0.5);
+                    ballShadow.scale.setScalar(1 + height * 0.0025);
+                    if (ballShadow.material instanceof THREE.MeshBasicMaterial) {
+                      ballShadow.material.opacity = Math.max(0.12, 0.32 - height * 0.002);
+                    }
+                  }
                 }
               }
 

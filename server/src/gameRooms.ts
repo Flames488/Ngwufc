@@ -15,10 +15,13 @@ import {
   finishMatch,
   isLocalControlIntent,
   resetBallForRestart,
+  resetLineupActors,
+  separatePlayerEntities,
   selectControlledPlayerAfterPossessionChange,
   startMatchRestart,
   stepFootballEngine,
   stepPlayerEntity,
+  turnPlayerFacing,
   type FootballActorIntent,
   type FootballEngineState,
   type LineupActor,
@@ -36,7 +39,6 @@ const WAITING_ROOM_TTL_MS = 10 * 60_000;
 const ROOM_IDLE_TTL_MS = 30 * 60_000;
 const PLAYER_RADIUS = 28;
 const HUMAN_SPEED = 170;
-const SPRINT_SPEED = 230;
 const AI_SPEED = 150;
 
 interface Seat {
@@ -247,7 +249,15 @@ export class GameRoomManager {
         game.engine.ball.position.x,
         game.engine.ball.position.y,
         game.engine.ball.carrierId,
+        game.engine.ball.height,
       ],
+      actorActions: game.actors.map(
+        (actor) =>
+          (actor.id === game.controlledPlayerIds.A
+            ? game.engine.previousActions
+            : game.engine.previousActorActions[actor.id]) ??
+          IDLE_CONTROL_INTENT.action
+      ),
       phase: game.match.phase,
       score: [game.match.score.A, game.match.score.B],
       elapsedSeconds: game.match.elapsedSeconds,
@@ -291,8 +301,14 @@ export class GameRoomManager {
       const restartTeam = match.restart?.team;
       if (restartTeam !== "A" && restartTeam !== "B") return;
       const restartInput = restartTeam === "A" ? seatA.input : seatB.input;
-      if (!restartInput.action.pass) return;
-      match = startMatchRestart(match);
+      match = advanceMatchClock(match, elapsedSeconds);
+      if (match.phase === "restartPending" && restartInput.action.pass) {
+        match = startMatchRestart(match);
+      }
+      if (match.phase === "restartPending") {
+        room.game = { ...game, match };
+        return;
+      }
     }
     if (match.phase === "finished") return;
 
@@ -327,7 +343,7 @@ export class GameRoomManager {
       ].map((decision) => [decision.actorId, decision])
     );
 
-    const actors = game.actors.map((actor) => ({ ...actor }));
+    let actors = game.actors.map((actor) => ({ ...actor }));
     const controls: Record<string, LocalControlIntent> = {
       [controlledPlayerIds.A]: seatA.input,
       [controlledPlayerIds.B]: seatB.input,
@@ -344,21 +360,22 @@ export class GameRoomManager {
         actorIntents.push({ actorId: actor.id, intent: { move, action } });
       }
 
-      if (move.x === 0 && move.y === 0) continue;
       const next = stepPlayerEntity(
         actor,
         move,
         elapsedSeconds,
         FIELD_BOUNDS,
-        humanIntent
-          ? humanIntent.action.sprint
-            ? SPRINT_SPEED
-            : HUMAN_SPEED
-          : AI_SPEED,
-        actors.filter((_, obstacleIndex) => obstacleIndex !== index)
+        humanIntent ? HUMAN_SPEED : AI_SPEED,
+        actors.filter((_, obstacleIndex) => obstacleIndex !== index),
+        Boolean(humanIntent?.action.sprint)
       );
-      actors[index] = { ...actor, ...next, facing: move };
+      actors[index] = {
+        ...actor,
+        ...next,
+        facing: turnPlayerFacing(actor.facing, move, elapsedSeconds),
+      };
     }
+    actors = separatePlayerEntities(actors, FIELD_BOUNDS);
 
     const previousBall = game.engine.ball;
     const result = stepFootballEngine(
@@ -381,6 +398,9 @@ export class GameRoomManager {
 
     let engine = result.state;
     if (match.phase === "restartPending" && match.restart) {
+      if (match.restart.kind === "kickoff") {
+        actors = resetLineupActors(actors, FIELD_BOUNDS);
+      }
       const restartActor = nearestActor(actors, match.restart.team, match.restart.position);
       const restartIndex = actors.findIndex((actor) => actor.id === restartActor.id);
       actors[restartIndex] = { ...restartActor, ...match.restart.position };
@@ -422,6 +442,7 @@ export class GameRoomManager {
   }
 
   private snapshot(room: GameRoom): OnlineRoomSnapshot {
+    const game = room.game;
     return {
       code: room.code,
       status: room.status,
@@ -433,29 +454,40 @@ export class GameRoomManager {
           team: seat.team,
           connected: seat.socketId !== null,
         })),
-      game: room.game
+      game: game
         ? {
-            actors: room.game.actors.map((actor) => ({
+            actors: game.actors.map((actor) => ({
               id: actor.id,
               teamId: actor.teamId,
               player: { number: actor.player.number },
+              role: actor.role,
               x: actor.x,
               y: actor.y,
               facing: actor.facing,
             })),
             engine: {
               ball: {
-                position: room.game.engine.ball.position,
-                carrierId: room.game.engine.ball.carrierId,
+                position: game.engine.ball.position,
+                carrierId: game.engine.ball.carrierId,
+                height: game.engine.ball.height,
               },
+              previousActorActions: Object.fromEntries(
+                game.actors.map((actor) => [
+                  actor.id,
+                  (actor.id === game.controlledPlayerIds.A
+                    ? game.engine.previousActions
+                    : game.engine.previousActorActions[actor.id]) ??
+                    IDLE_CONTROL_INTENT.action,
+                ])
+              ),
             },
             match: {
-              phase: room.game.match.phase,
-              score: room.game.match.score,
-              elapsedSeconds: room.game.match.elapsedSeconds,
-              restart: room.game.match.restart,
+              phase: game.match.phase,
+              score: game.match.score,
+              elapsedSeconds: game.match.elapsedSeconds,
+              restart: game.match.restart,
             },
-            controlledPlayerIds: room.game.controlledPlayerIds,
+            controlledPlayerIds: game.controlledPlayerIds,
           }
         : null,
     };

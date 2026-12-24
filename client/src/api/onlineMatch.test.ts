@@ -32,7 +32,9 @@ const snapshot: OnlineRoomSnapshot = {
         facing: { x: -1, y: 0 },
       },
     ],
-    engine: { ball: { position: { x: 150, y: 170 }, carrierId: null } },
+    engine: {
+      ball: { position: { x: 150, y: 170 }, carrierId: null, height: 6 },
+    },
     match: {
       phase: "inPlay",
       score: { A: 0, B: 0 },
@@ -49,7 +51,7 @@ const tick: OnlineRoomTick = {
     [110, 125, 0, 1],
     [190, 215, 0, -1],
   ],
-  ball: [111, 130, "player-1"],
+  ball: [111, 130, "player-1", 22],
   phase: "inPlay",
   score: [1, 0],
   elapsedSeconds: 2,
@@ -83,7 +85,11 @@ describe("online room tick application", () => {
           },
         ],
         engine: {
-          ball: { position: { x: 111, y: 130 }, carrierId: "player-1" },
+          ball: {
+            position: { x: 111, y: 130 },
+            carrierId: "player-1",
+            height: 22,
+          },
         },
         match: { score: { A: 1, B: 0 }, elapsedSeconds: 2 },
       },

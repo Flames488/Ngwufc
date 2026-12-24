@@ -33,16 +33,26 @@ describe("match rules", () => {
       phase: "restartPending",
       score: { A: 0, B: 0 },
       restart: { kind: "kickoff", team: "A", position: { x: 480, y: 270 } },
+      restartCountdownSeconds: 3,
     });
 
-    const live = startMatchRestart(kickoff);
+    const countdown = advanceMatchClock(kickoff, 2.5);
+    expect(countdown.phase).toBe("restartPending");
+    expect(countdown.restartCountdownSeconds).toBeCloseTo(0.5);
+
+    const live = advanceMatchClock(countdown, 0.5);
+    expect(live.phase).toBe("inPlay");
     const elapsed = advanceMatchClock(live, 65.8);
     expect(elapsed.elapsedSeconds).toBeCloseTo(65.8);
     expect(formatMatchClock(elapsed.elapsedSeconds)).toBe("01:05");
-    expect(advanceMatchClock(kickoff, 5)).toBe(kickoff);
+    expect(advanceMatchClock(kickoff, 5)).toMatchObject({
+      phase: "inPlay",
+      restart: null,
+      elapsedSeconds: 0,
+    });
   });
 
-  it("scores by the goal attacked and gives kickoff to the conceding team", () => {
+  it("scores once, pauses the clock, then automatically gives kickoff to the conceding team", () => {
     const state = startMatchRestart(createMatchState("A", bounds));
     const goalBall = {
       ...createFootballEngineState().ball,
@@ -62,8 +72,19 @@ describe("match rules", () => {
       phase: "restartPending",
       score: { A: 1, B: 0 },
       restart: { kind: "kickoff", team: "B", position: { x: 480, y: 270 } },
+      restartCountdownSeconds: 3,
     });
-    expect(startMatchRestart(result).phase).toBe("inPlay");
+    expect(
+      applyMatchEvents(result, [goal], goalBall, bounds, actors).score
+    ).toEqual({ A: 1, B: 0 });
+
+    const paused = advanceMatchClock(result, 2);
+    expect(paused.phase).toBe("restartPending");
+    expect(paused.elapsedSeconds).toBe(state.elapsedSeconds);
+    const resumed = advanceMatchClock(paused, 1);
+    expect(resumed.phase).toBe("inPlay");
+    expect(resumed.restart).toBeNull();
+    expect(resumed.elapsedSeconds).toBe(state.elapsedSeconds);
   });
 
   it("awards a kick-in to the team that did not touch the ball last", () => {

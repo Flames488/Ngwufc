@@ -159,7 +159,7 @@ export function OnlinePhaserPitch({
             if (selected) this.selectionRing?.setPosition(selected.x, selected.y);
             this.ballVisual.setPosition(
               game.engine.ball.position.x,
-              game.engine.ball.position.y
+              game.engine.ball.position.y - (game.engine.ball.height ?? 0)
             );
           }
 

@@ -111,6 +111,17 @@ describe("NGWU FC guest-first public and game navigation", () => {
     expect(screen.getByText("LOCAL OFFLINE MODE")).toBeTruthy();
     expect(screen.getByText(/this session will not be recorded/i)).toBeTruthy();
 
+    const teamAFormation = screen.getByRole("combobox", {
+      name: "Team A formation",
+    }) as HTMLSelectElement;
+    const teamBFormation = screen.getByRole("combobox", {
+      name: "Team B formation",
+    }) as HTMLSelectElement;
+    fireEvent.change(teamAFormation, { target: { value: "1-1-2" } });
+    fireEvent.change(teamBFormation, { target: { value: "1-2-1" } });
+    expect(teamAFormation.value).toBe("1-1-2");
+    expect(teamBFormation.value).toBe("1-2-1");
+
     fireEvent.click(screen.getByRole("button", { name: "Start 4v4 Match" }));
     expect(screen.getByRole("img", {
       name: "NGWU FC local 4v4 match for Team A",

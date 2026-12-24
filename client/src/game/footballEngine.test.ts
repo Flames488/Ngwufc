@@ -130,6 +130,39 @@ describe("football engine", () => {
       .toBeLessThan(120);
   });
 
+  it("lofts shots and lets an airborne ball bounce while preserving horizontal momentum", () => {
+    const state = {
+      ...createFootballEngineState({ x: home.x, y: home.y }),
+      ball: {
+        ...createFootballEngineState({ x: home.x, y: home.y }).ball,
+        carrierId: home.id,
+      },
+    };
+    const shot = step(state, [home, away], intent({ shoot: true }), 0.05);
+    expect(shot.state.ball.height).toBeGreaterThan(0);
+    expect(shot.state.ball.verticalVelocity).toBeGreaterThan(0);
+
+    let bounceState = {
+      ...createFootballEngineState({ x: 50, y: 50 }),
+      ball: {
+        ...createFootballEngineState({ x: 50, y: 50 }).ball,
+        velocity: { x: 60, y: 0 },
+        verticalVelocity: 220,
+      },
+    };
+    let bounced = false;
+    for (let frame = 0; frame < 20; frame += 1) {
+      bounceState = step(bounceState, [], IDLE_CONTROL_INTENT, 0.05).state;
+      if (bounceState.ball.height === 0 && bounceState.ball.verticalVelocity > 0) {
+        bounced = true;
+        break;
+      }
+    }
+
+    expect(bounced).toBe(true);
+    expect(bounceState.ball.position.x).toBeGreaterThan(50);
+  });
+
   it("charges shots and rejects undercharged power-shot gestures", () => {
     const state = {
       ...createFootballEngineState({ x: home.x, y: home.y }),
@@ -370,6 +403,23 @@ describe("football engine", () => {
     );
     expect(goal.state.ball.status).toBe("goal");
     expect(goal.events[0]?.type).toBe("goal-detected");
+
+    const overCrossbar = step(
+      {
+        ...approachingGoal,
+        ball: {
+          ...approachingGoal.ball,
+          height: 120,
+          verticalVelocity: 0,
+        },
+      },
+      [],
+      IDLE_CONTROL_INTENT,
+      0.05,
+      createPrototypeGoalMouths(bounds, 0.5)
+    );
+    expect(overCrossbar.state.ball.status).toBe("out");
+    expect(overCrossbar.events[0]?.type).toBe("ball-out");
 
     const outside = step(
       {

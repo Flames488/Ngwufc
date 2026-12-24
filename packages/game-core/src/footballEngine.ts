@@ -10,6 +10,8 @@ export interface Vector2 {
   readonly y: number;
 }
 
+export type FootballFormation = "1-1-2" | "1-2-1";
+
 function attackDirection(teamId: string, facing: Vector2): number {
   if (teamId === "A") return 1;
   if (teamId === "B") return -1;
@@ -29,6 +31,10 @@ export interface FootballActor {
   readonly y: number;
   readonly radius: number;
   readonly facing: Vector2;
+  readonly formation?: FootballFormation;
+  readonly velocityX?: number;
+  readonly velocityY?: number;
+  readonly stamina?: number;
 }
 
 export interface FootballActorIntent {
@@ -44,11 +50,14 @@ export interface GoalMouth {
   readonly side: "left" | "right";
   readonly minY: number;
   readonly maxY: number;
+  readonly maxHeight?: number;
 }
 
 export interface FootballBallState {
   readonly position: Vector2;
   readonly velocity: Vector2;
+  readonly height: number;
+  readonly verticalVelocity: number;
   readonly radius: number;
   readonly carrierId: string | null;
   readonly lastTouchTeamId: string | null;
@@ -158,6 +167,10 @@ const SLIDE_TACKLE_REACH = 52;
 const BALL_RADIUS = 9;
 const MAX_FRAME_SECONDS = 0.25;
 const MAX_SUBSTEP_SECONDS = 1 / 120;
+const BALL_GRAVITY = 900;
+const BALL_BOUNCE_DAMPING = 0.42;
+const BALL_CONTROL_HEIGHT = 24;
+const GOAL_CROSSBAR_HEIGHT = 76;
 const ZERO: Vector2 = { x: 0, y: 0 };
 
 export function createFootballEngineState(
@@ -168,6 +181,8 @@ export function createFootballEngineState(
     ball: {
       position: { ...position },
       velocity: ZERO,
+      height: 0,
+      verticalVelocity: 0,
       radius,
       carrierId: null,
       lastTouchTeamId: null,
@@ -209,12 +224,14 @@ export function createPrototypeGoalMouths(
       side: "left",
       minY: centerY - halfHeight,
       maxY: centerY + halfHeight,
+      maxHeight: GOAL_CROSSBAR_HEIGHT,
     },
     {
       id: "prototype-right-goal",
       side: "right",
       minY: centerY - halfHeight,
       maxY: centerY + halfHeight,
+      maxHeight: GOAL_CROSSBAR_HEIGHT,
     },
   ];
 }
@@ -311,7 +328,8 @@ export function stepFootballEngine(
             powerShot
               ? POWER_SHOT_ACCELERATION_SECONDS
               : SHOT_ACCELERATION_SECONDS * (0.75 + power * 0.5),
-            direction
+            direction,
+            powerShot ? 320 : 160 + power * 40
           );
           events.push({
             type: "shot",
@@ -334,7 +352,8 @@ export function stepFootballEngine(
             actor,
             PASS_ACCELERATION,
             PASS_ACCELERATION_SECONDS * 1.35,
-            direction
+            direction,
+            115
           );
           events.push({
             type: "through-pass",
@@ -353,7 +372,8 @@ export function stepFootballEngine(
           actor,
           PASS_ACCELERATION,
           PASS_ACCELERATION_SECONDS,
-          normalize(actor.facing)
+          normalize(actor.facing),
+          38
         );
         events.push({
           type: "pass",
@@ -512,7 +532,8 @@ function applyClearance(
     actor,
     CLEARANCE_ACCELERATION,
     CLEARANCE_ACCELERATION_SECONDS,
-    direction
+    direction,
+    220
   );
 }
 
@@ -521,7 +542,8 @@ function kickBall(
   actor: FootballActor,
   accelerationPower: number,
   accelerationSeconds: number,
-  kickDirection = normalize(actor.facing)
+  kickDirection = normalize(actor.facing),
+  verticalVelocity = 0
 ): FootballBallState {
   const offset = actor.radius + ball.radius + 4;
 
@@ -532,6 +554,8 @@ function kickBall(
       y: actor.y + kickDirection.y * offset,
     },
     velocity: ZERO,
+    height: 0,
+    verticalVelocity,
     carrierId: null,
     lastTouchTeamId: actor.teamId,
     pickupBlockedPlayerId: actor.id,
@@ -603,6 +627,8 @@ function stepBall(
         ...ball,
         position: followPosition(carrier, ball.radius, bounds),
         velocity: ZERO,
+        height: 0,
+        verticalVelocity: 0,
         acceleration: ZERO,
         accelerationSeconds: 0,
       };
@@ -648,6 +674,25 @@ function stepBall(
   }
   if (nextSpeed === 0) accelerationSeconds = 0;
 
+  let height = ball.height ?? 0;
+  let verticalVelocity = ball.verticalVelocity ?? 0;
+  if (height > 0 || verticalVelocity > 0) {
+    const incomingVerticalVelocity = verticalVelocity;
+    verticalVelocity -= BALL_GRAVITY * elapsedSeconds;
+    const nextHeight =
+      height + incomingVerticalVelocity * elapsedSeconds -
+      (BALL_GRAVITY * elapsedSeconds * elapsedSeconds) / 2;
+    if (nextHeight <= 0) {
+      height = 0;
+      verticalVelocity =
+        Math.abs(verticalVelocity) > 36
+          ? Math.abs(verticalVelocity) * BALL_BOUNCE_DAMPING
+          : 0;
+    } else {
+      height = nextHeight;
+    }
+  }
+
   const nextPosition = {
     x: ball.position.x + velocity.x * elapsedSeconds,
     y: ball.position.y + velocity.y * elapsedSeconds,
@@ -670,7 +715,7 @@ function stepBall(
           )
         : undefined;
 
-    if (goal) {
+    if (goal && height <= (goal.maxHeight ?? GOAL_CROSSBAR_HEIGHT)) {
       events.push({
         type: "goal-detected",
         goalId: goal.id,
@@ -682,12 +727,38 @@ function stepBall(
         ...ball,
         position: crossing.position,
         velocity: ZERO,
+        height,
+        verticalVelocity,
         carrierId: null,
         acceleration: ZERO,
         accelerationSeconds: 0,
         pickupBlockedPlayerId: null,
         pickupBlockedSeconds: 0,
         status: "goal",
+      };
+    }
+
+    if (
+      goal &&
+      height <= (goal.maxHeight ?? GOAL_CROSSBAR_HEIGHT) + ball.radius * 2
+    ) {
+      return {
+        ...ball,
+        position: {
+          x:
+            crossing.side === "left"
+              ? bounds.minX + ball.radius
+              : bounds.maxX - ball.radius,
+          y: crossing.position.y,
+        },
+        velocity: { x: -velocity.x * 0.48, y: velocity.y * 0.45 },
+        height: goal.maxHeight ?? GOAL_CROSSBAR_HEIGHT,
+        verticalVelocity: -Math.abs(verticalVelocity) * 0.4,
+        carrierId: null,
+        acceleration: ZERO,
+        accelerationSeconds: 0,
+        pickupBlockedPlayerId: null,
+        pickupBlockedSeconds: 0,
       };
     }
 
@@ -713,6 +784,8 @@ function stepBall(
     ...ball,
     position: nextPosition,
     velocity,
+    height,
+    verticalVelocity,
     acceleration:
       accelerationSeconds > 0 ? ball.acceleration : ZERO,
     accelerationSeconds,
@@ -720,7 +793,7 @@ function stepBall(
     pickupBlockedSeconds,
   };
 
-  if (!pickupBlockedSeconds) {
+  if (!pickupBlockedSeconds && height <= BALL_CONTROL_HEIGHT) {
     const receiver = findClosestReceiver(nextBall, actors);
     if (receiver) {
       const previousTeamId = nextBall.lastTouchTeamId;

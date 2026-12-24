@@ -53,7 +53,7 @@ export const MATCH_RULES_OVERVIEW: readonly RuleItem[] = [
     title: "Kickoff, Restarts, Fouls & Penalties",
     status: "Working Concept",
     summary:
-      "Kickoffs follow goals; sidelines use kick-ins; end-line exits award corners when a defender touched last and goal kicks otherwise. Fouls and penalties are disabled in this prototype pending playtesting.",
+      "Kickoffs follow goals; sidelines use kick-ins; end-line exits award corners when a defender touched last and goal kicks otherwise. Fouls and penalties are not currently in the ruleset.",
   },
 ];
 

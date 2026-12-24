@@ -36,12 +36,14 @@ import { PITCH_VIEWPORT } from "../../game/pitchViewport";
 import { FIELD_BOUNDS, PROTOTYPE_GOALS } from "../../game/pitchGeometry";
 import {
   createLineupActors,
+  resetLineupActors,
   type LineupActor,
   type TeamLineups,
 } from "../../game/teamManagement";
 import {
-  getPlayerAnimationState,
+  separatePlayerEntities,
   stepPlayerEntity,
+  turnPlayerFacing,
 } from "../../game/playerEntity";
 import {
   ThreePlayerOverlay,
@@ -307,14 +309,23 @@ export function PhaserPitch({
               modeRef.current === "match" &&
               this.matchState.phase === "restartPending";
             if (pendingRestart) {
-              if (!requestedControl.action.pass) {
+              const restartTeam = this.matchState.restart?.team;
+              this.matchState = advanceMatchClock(
+                this.matchState,
+                delta / 1000
+              );
+              if (
+                this.matchState.phase === "restartPending" &&
+                requestedControl.action.pass
+              ) {
+                this.matchState = startMatchRestart(this.matchState);
+              }
+              if (this.matchState.phase === "restartPending") {
                 this.updateHud();
                 this.reportMatchState();
+                this.publishRenderSnapshot(time);
                 return;
               }
-
-              const restartTeam = this.matchState.restart?.team;
-              this.matchState = startMatchRestart(this.matchState);
               this.lastEventMessage = this.matchState.lastEvent;
               control =
                 restartTeam === playerTeam ? requestedControl : IDLE_CONTROL_INTENT;
@@ -331,29 +342,21 @@ export function PhaserPitch({
                 this.playerEntities[controlledIndex]?.id ?? "";
             }
             const move = control.move;
-            const playerMoves = this.playerEntities.map(
-              () => IDLE_CONTROL_INTENT.move
+            const currentPlayer = this.playerEntities[controlledIndex];
+            const nextPlayer = stepPlayerEntity(
+              currentPlayer,
+              move,
+              delta / 1000,
+              FIELD_BOUNDS,
+              170,
+              this.playerEntities.filter((_, index) => index !== controlledIndex),
+              control.action.sprint
             );
-            playerMoves[controlledIndex] = move;
-            if (getPlayerAnimationState(move) === "running") {
-              const obstacles = this.playerEntities.filter(
-                (_, index) => index !== controlledIndex
-              );
-              const currentPlayer = this.playerEntities[controlledIndex];
-              const nextPlayer = stepPlayerEntity(
-                currentPlayer,
-                move,
-                delta / 1000,
-                FIELD_BOUNDS,
-                control.action.sprint ? 230 : 170,
-                obstacles
-              );
-              this.playerEntities[controlledIndex] = {
-                ...currentPlayer,
-                ...nextPlayer,
-                facing: move,
-              };
-            }
+            this.playerEntities[controlledIndex] = {
+              ...currentPlayer,
+              ...nextPlayer,
+              facing: turnPlayerFacing(currentPlayer.facing, move, delta / 1000),
+            };
 
             const initialActors: FootballActor[] = this.playerEntities;
             const aiDecisions = decideFootballAI(
@@ -370,33 +373,36 @@ export function PhaserPitch({
               );
               if (playerIndex < 0 || playerIndex === controlledIndex) continue;
 
-              playerMoves[playerIndex] = decision.move;
-              if (getPlayerAnimationState(decision.move) === "running") {
-                const obstacles = this.playerEntities.filter(
-                  (_, index) => index !== playerIndex
-                );
-                const currentPlayer = this.playerEntities[playerIndex];
-                const nextPlayer = stepPlayerEntity(
-                  currentPlayer,
+              const currentAIPlayer = this.playerEntities[playerIndex];
+              const nextAIPlayer = stepPlayerEntity(
+                currentAIPlayer,
+                decision.move,
+                delta / 1000,
+                FIELD_BOUNDS,
+                150,
+                this.playerEntities.filter((_, index) => index !== playerIndex),
+                decision.action.sprint
+              );
+              this.playerEntities[playerIndex] = {
+                ...currentAIPlayer,
+                ...nextAIPlayer,
+                facing: turnPlayerFacing(
+                  currentAIPlayer.facing,
                   decision.move,
-                  delta / 1000,
-                  FIELD_BOUNDS,
-                  150,
-                  obstacles
-                );
-                this.playerEntities[playerIndex] = {
-                  ...currentPlayer,
-                  ...nextPlayer,
-                  facing: decision.move,
-                };
-              }
+                  delta / 1000
+                ),
+              };
             }
+            this.playerEntities = separatePlayerEntities(
+              this.playerEntities,
+              FIELD_BOUNDS
+            );
 
             const actors: FootballActor[] = this.playerEntities;
             this.playerVisuals.forEach((visual, index) => {
               const entity = this.playerEntities[index];
               const isMoving =
-                getPlayerAnimationState(playerMoves[index]) === "running";
+                Math.hypot(entity.velocityX ?? 0, entity.velocityY ?? 0) > 14;
               if (isMoving && !visual.anims.isPlaying) {
                 visual.play(PLAYER_RUN_ANIMATION(entity.player.number));
               } else if (!isMoving && visual.anims.isPlaying) {
@@ -486,7 +492,7 @@ export function PhaserPitch({
             }
             this.ballVisual.setPosition(
               this.footballState.ball.position.x,
-              this.footballState.ball.position.y
+              this.footballState.ball.position.y - this.footballState.ball.height
             );
             this.ballVisual.setVisible(!threeAvailableRef.current);
             this.selectionRing?.setVisible(!threeAvailableRef.current);
@@ -638,20 +644,25 @@ export function PhaserPitch({
               teamId: player.team,
               player,
               role: "forward",
+              formation: "1-2-1",
               x,
               y,
               radius: PLAYER_RADIUS,
               facing,
+              velocityX: 0,
+              velocityY: 0,
+              stamina: 1,
             };
           }
 
           private lineupSignature(lineups: TeamLineups): string {
             return (["A", "B"] as const)
-              .flatMap((team) =>
-                lineups[team].starters.map(
+              .flatMap((team) => [
+                `${team}:formation:${lineups[team].formation}`,
+                ...lineups[team].starters.map(
                   ({ player, role }) => `${team}:${role}:${player.number}`
-                )
-              )
+                ),
+              ])
               .join("|");
           }
 
@@ -754,6 +765,16 @@ export function PhaserPitch({
           }
 
           private createRestartBall(restart: MatchRestart): FootballEngineState {
+            if (restart.kind === "kickoff") {
+              this.playerEntities = resetLineupActors(
+                this.playerEntities,
+                FIELD_BOUNDS
+              );
+              this.playerVisuals.forEach((visual, index) => {
+                const actor = this.playerEntities[index];
+                if (actor) visual.setPosition(actor.x, actor.y);
+              });
+            }
             const restartPlayer = this.nearestPlayer(restart.team, restart.position);
             const restartPlayerIndex = this.playerEntities.findIndex(
               (player) => player.id === restartPlayer.id
@@ -794,6 +815,9 @@ export function PhaserPitch({
               Math.floor(elapsedSeconds),
               restart?.kind ?? "",
               restart?.team ?? "",
+              this.matchState.restartCountdownSeconds === null
+                ? ""
+                : Math.ceil(this.matchState.restartCountdownSeconds),
               lastEvent,
             ].join(":");
             if (!force && signature === this.lastReportedMatchState) return;
@@ -846,7 +870,10 @@ export function PhaserPitch({
               const restart = this.matchState.restart;
               const phaseLabel =
                 this.matchState.phase === "restartPending" && restart
-                  ? `${restart.kind.toUpperCase()} · TEAM ${restart.team} · PRESS SPACE TO RESUME`
+                  ? restart.kind === "kickoff" &&
+                    this.matchState.restartCountdownSeconds !== null
+                    ? `KICKOFF · TEAM ${restart.team} · ${Math.ceil(this.matchState.restartCountdownSeconds)}`
+                    : `${restart.kind.toUpperCase()} · TEAM ${restart.team} · PRESS SPACE TO RESUME`
                   : this.matchState.phase === "finished"
                     ? "MATCH ENDED"
                     : "IN PLAY";

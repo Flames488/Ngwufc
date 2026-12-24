@@ -20,6 +20,7 @@ export interface OnlineActorSnapshot {
   readonly id: string;
   readonly teamId: TeamSide;
   readonly player: Pick<RosterPlayer, "number">;
+  readonly role?: LineupActor["role"];
   readonly x: number;
   readonly y: number;
   readonly facing: Vector2;
@@ -31,7 +32,11 @@ export interface OnlineGameSnapshot {
     readonly ball: {
       readonly position: Vector2;
       readonly carrierId: string | null;
+      readonly height?: number;
     };
+    readonly previousActorActions?: Readonly<
+      Record<string, LocalControlIntent["action"]>
+    >;
   };
   readonly match: Pick<
     MatchState,
@@ -51,7 +56,13 @@ export interface OnlineRoomSnapshot {
 export interface OnlineRoomTick {
   readonly serverTime: number;
   readonly actors: readonly (readonly [x: number, y: number, facingX: number, facingY: number])[];
-  readonly ball: readonly [x: number, y: number, carrierId: string | null];
+  readonly ball: readonly [
+    x: number,
+    y: number,
+    carrierId: string | null,
+    height?: number,
+  ];
+  readonly actorActions?: readonly LocalControlIntent["action"][];
   readonly phase: MatchState["phase"];
   readonly score: readonly [teamA: number, teamB: number];
   readonly elapsedSeconds: number;

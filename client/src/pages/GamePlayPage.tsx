@@ -18,7 +18,9 @@ import {
 import { releaseGameDisplay } from "../game/display";
 import {
   createFairLineup,
+  setLineupFormation,
   substitutePlayer,
+  type Formation,
   type TeamLineups,
 } from "../game/teamManagement";
 import type { AppRoute } from "../types/navigation";
@@ -33,6 +35,14 @@ function isPortraitViewport(): boolean {
     window.innerHeight > window.innerWidth
   );
 }
+
+const FORMATION_OPTIONS: readonly {
+  readonly value: Formation;
+  readonly label: string;
+}[] = [
+  { value: "1-1-2", label: "1-1-2 · Keeper, defender, two forwards" },
+  { value: "1-2-1", label: "1-2-1 · Keeper, two midfielders, forward" },
+];
 
 export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
   const [gameMode, setGameMode] = useState<"training" | "match">("training");
@@ -151,6 +161,15 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
     }
   };
 
+  const updateFormation = (team: TeamSide, value: string) => {
+    const formation: Formation =
+      value === "1-1-2" ? "1-1-2" : "1-2-1";
+    setLineups((current) => ({
+      ...current,
+      [team]: setLineupFormation(current[team], formation),
+    }));
+  };
+
   const selectedOutgoing =
     lineups.A.starters.find(({ player }) => player.number === Number(subOut))
       ?.player.number ?? lineups.A.starters[0]?.player.number;
@@ -160,7 +179,7 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
 
   return (
     <section
-      className={`ngwu-direct-game${gameMode === "match" ? " ngwu-direct-game--match" : ""}`}
+      className={`ngwu-direct-game${gameMode === "match" ? " ngwu-direct-game--match" : " ngwu-direct-game--setup"}`}
       aria-label={`NGWU FC ${gameMode === "match" ? "local 4v4 match" : "training game"}`}
     >
       <header className="ngwu-direct-game-header">
@@ -212,6 +231,31 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
         </button>
       </header>
 
+      {gameMode === "training" ? (
+        <section
+          className="ngwu-match-setup"
+          aria-label="Select starting formations"
+        >
+          <strong>4v4 formation setup</strong>
+          {(["A", "B"] as const).map((team) => (
+            <label key={team}>
+              Team {team} formation
+              <select
+                aria-label={`Team ${team} formation`}
+                value={lineups[team].formation}
+                onChange={(event) => updateFormation(team, event.target.value)}
+              >
+                {FORMATION_OPTIONS.map(({ value, label }) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </section>
+      ) : null}
+
       {gameMode === "match" &&
       matchState.phase === "restartPending" &&
       matchState.restart ? (
@@ -224,8 +268,10 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
               Team {matchState.restart.team} · {matchState.restart.kind}
             </strong>
             <span>
-              Make manual Team A substitutions during this stoppage, then press
-              Space/P or Restart to continue.
+              {matchState.restart.kind === "kickoff" &&
+              matchState.restartCountdownSeconds !== null
+                ? `Players return to formation. Kickoff starts automatically in ${Math.ceil(matchState.restartCountdownSeconds)} seconds; Restart starts it sooner.`
+                : "Make manual Team A substitutions during this stoppage, then press Space/P or Restart to continue."}
             </span>
           </div>
           <label>
@@ -296,6 +342,18 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
               onMatchStateChange={setMatchState}
               onPossessionChange={setPossessionTeamId}
             />
+            {gameMode === "match" &&
+            matchState.phase === "restartPending" &&
+            matchState.restart?.kind === "kickoff" &&
+            (matchState.score.A > 0 || matchState.score.B > 0) ? (
+              <div className="ngwu-goal-celebration" role="status" aria-live="polite">
+                <strong>GOAL · TEAM {matchState.restart.team === "A" ? "B" : "A"}</strong>
+                <span>
+                  Team {matchState.restart.team} kickoff in{" "}
+                  {Math.ceil(matchState.restartCountdownSeconds ?? 0)}
+                </span>
+              </div>
+            ) : null}
             {!isPortrait &&
             (gameMode === "training" || !isMatchFinished) ? (
               <LocalControls

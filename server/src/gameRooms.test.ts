@@ -44,13 +44,18 @@ describe("authoritative private match rooms", () => {
       serverTime: 1234,
       actors: expect.arrayContaining([expect.any(Array)]),
       ball: expect.any(Array),
+      actorActions: expect.any(Array),
     });
     const snapshotGame = guest.snapshot.game;
     if (!snapshotGame) throw new Error("Online game snapshot is missing.");
     expect(Object.keys(snapshotGame.actors[0]?.player ?? {})).toEqual(["number"]);
-    expect(Object.keys(snapshotGame.engine)).toEqual(["ball"]);
+    expect(Object.keys(snapshotGame.engine).sort()).toEqual([
+      "ball",
+      "previousActorActions",
+    ]);
     expect(Object.keys(snapshotGame.engine.ball).sort()).toEqual([
       "carrierId",
+      "height",
       "position",
     ]);
     expect(Object.keys(snapshotGame.match).sort()).toEqual([
@@ -98,6 +103,27 @@ describe("authoritative private match rooms", () => {
     expect(manager.getSnapshot(host.seat.code)?.game?.match.phase).toBe("finished");
     expect(manager.getTick(host.seat.code)).toBeNull();
     expect(manager.setInput("guest", idleIntent)).toBe(false);
+  });
+
+  it("automatically starts kickoff after the countdown and pauses the match clock until then", () => {
+    const manager = new GameRoomManager();
+    const host = manager.createRoom("host");
+    if (!host.ok) throw new Error("Host room creation failed.");
+    const guest = manager.joinRoom("guest", host.seat.code);
+    if (!guest.ok) throw new Error("Guest join failed.");
+
+    const code = host.seat.code;
+    for (let frame = 0; frame < 29; frame += 1) {
+      manager.advance(0.1);
+    }
+
+    expect(manager.getSnapshot(code)?.game?.match).toMatchObject({
+      phase: "restartPending",
+      elapsedSeconds: 0,
+    });
+    manager.advance(0.1);
+    expect(manager.getSnapshot(code)?.game?.match.phase).toBe("inPlay");
+    expect(manager.getSnapshot(code)?.game?.match.elapsedSeconds).toBeGreaterThan(0);
   });
 
   it("restores a disconnected seat only with its token and within the grace window", () => {
