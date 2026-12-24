@@ -15,6 +15,7 @@ export interface LocalActionIntent {
   readonly sprint: boolean;
   readonly secondDefender: boolean;
   readonly clear: boolean;
+  readonly throwIn?: boolean;
 }
 
 export type GameplayAction =
@@ -26,7 +27,8 @@ export type GameplayAction =
   | "switch"
   | "sprint"
   | "secondDefender"
-  | "clear";
+  | "clear"
+  | "throwIn";
 
 export interface LocalControlIntent {
   readonly move: LocalMoveIntent;
@@ -132,6 +134,8 @@ export function actionIntentFromKey(key: string): GameplayAction | null {
       return "secondDefender";
     case "r":
       return "clear";
+    case "t":
+      return "throwIn";
     default:
       return null;
   }

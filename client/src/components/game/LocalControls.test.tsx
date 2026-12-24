@@ -55,6 +55,39 @@ describe("local keyboard and touch controls", () => {
     expect(released?.action).toEqual(IDLE_CONTROL_INTENT.action);
   });
 
+  it("shows a dedicated throw-in action only for the team taking the restart", () => {
+    const onIntentChange = vi.fn();
+    render(
+      <LocalControls
+        intent={IDLE_CONTROL_INTENT}
+        onIntentChange={onIntentChange}
+        playerTeam="A"
+        restartKind="throw-in"
+        restartTeam="A"
+      />
+    );
+
+    expect(screen.getByRole("button", { name: "Throw In" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Restart" })).toBeNull();
+    fireEvent.keyDown(window, { key: "t" });
+    expect(onIntentChange).toHaveBeenLastCalledWith({
+      move: IDLE_CONTROL_INTENT.move,
+      action: { ...IDLE_CONTROL_INTENT.action, throwIn: true },
+    });
+
+    cleanup();
+    render(
+      <LocalControls
+        intent={IDLE_CONTROL_INTENT}
+        onIntentChange={onIntentChange}
+        playerTeam="A"
+        restartKind="goal-kick"
+        restartTeam="B"
+      />
+    );
+    expect(screen.queryByRole("button", { name: "Goal Kick" })).toBeNull();
+  });
+
   it("returns the fixed joystick to centre and permits a simultaneous action", () => {
     enablePointerEvents();
     const onIntentChange = vi.fn();

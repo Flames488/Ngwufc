@@ -409,8 +409,8 @@ export function JoinMatchPage({ onNavigate }: JoinMatchPageProps) {
           ) : null}
           {game.match.phase === "restartPending" && game.match.restart ? (
             <p className="ngwu-match-management-copy" role="status">
-              Team {game.match.restart.team} · {game.match.restart.kind}. Press Pass
-              to restart when it is your turn.
+              Team {game.match.restart.team} · {game.match.restart.kind}. Use the
+              restart action when it is your turn; play resumes automatically.
             </p>
           ) : null}
           {snapshot.seats.some((roomSeat) => !roomSeat.connected) ? (
@@ -426,6 +426,8 @@ export function JoinMatchPage({ onNavigate }: JoinMatchPageProps) {
                 onIntentChange={setControlIntent}
                 playerTeam={seat.team}
                 possessionTeamId={possessionTeamId}
+                restartKind={game.match.restart?.kind}
+                restartTeam={game.match.restart?.team}
                 passLabel={
                   game.match.phase === "restartPending" ? "Restart" : "Pass"
                 }

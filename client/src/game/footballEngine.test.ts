@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createFootballEngineState,
   createPrototypeGoalMouths,
+  releaseRestartBall,
   resetBallForRestart,
   stepFootballEngine,
   type FootballActor,
@@ -447,5 +448,34 @@ describe("football engine", () => {
     expect(restarted.ball.status).toBe("inPlay");
     expect(restarted.ball.position).toEqual({ x: 50, y: 50 });
     expect(restarted.ball.carrierId).toBeNull();
+  });
+
+  it("releases a throw-in with an aerial trajectory and temporarily blocks the thrower", () => {
+    const state = createFootballEngineState({ x: 30, y: 0 });
+    const released = releaseRestartBall(state, home, "throw-in", { x: 0, y: -1 });
+
+    expect(released.ball).toMatchObject({
+      status: "inPlay",
+      carrierId: null,
+      lastTouchTeamId: "A",
+      height: 0,
+      pickupBlockedPlayerId: home.id,
+    });
+    expect(released.ball.velocity.y).toBeLessThan(0);
+    expect(released.ball.verticalVelocity).toBeGreaterThan(0);
+  });
+
+  it("releases goal kicks and corners toward the aim without leaving the ball owned", () => {
+    const state = createFootballEngineState({ x: 90, y: 50 });
+    const goalKick = releaseRestartBall(state, away, "goal-kick", { x: 0, y: 0 });
+    const corner = releaseRestartBall(state, home, "corner", { x: 1, y: 0 });
+
+    expect(goalKick.ball.carrierId).toBeNull();
+    expect(goalKick.ball.lastTouchTeamId).toBe("B");
+    expect(goalKick.ball.velocity.x).toBeLessThan(0);
+    expect(corner.ball.carrierId).toBeNull();
+    expect(corner.ball.lastTouchTeamId).toBe("A");
+    expect(corner.ball.velocity.x).toBeGreaterThan(0);
+    expect(corner.ball.verticalVelocity).toBeGreaterThan(0);
   });
 });

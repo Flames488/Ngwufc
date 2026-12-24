@@ -14,8 +14,9 @@ import {
   decideFootballAI,
   finishMatch,
   isLocalControlIntent,
+  releaseRestartBall,
   resetBallForRestart,
-  resetLineupActors,
+  prepareRestartActors,
   separatePlayerEntities,
   selectControlledPlayerAfterPossessionChange,
   startMatchRestart,
@@ -26,6 +27,7 @@ import {
   type FootballEngineState,
   type LineupActor,
   type LocalControlIntent,
+  type MatchRestart,
   type OnlineGameState,
   type OnlineRoomResponse,
   type OnlineRoomSnapshot,
@@ -297,12 +299,21 @@ export class GameRoomManager {
     }
 
     let match = game.match;
+    let restartToTake: MatchRestart | null = null;
+    let restartInput = IDLE_CONTROL_INTENT;
     if (match.phase === "restartPending") {
-      const restartTeam = match.restart?.team;
+      restartToTake = match.restart;
+      const restartTeam = restartToTake?.team;
       if (restartTeam !== "A" && restartTeam !== "B") return;
-      const restartInput = restartTeam === "A" ? seatA.input : seatB.input;
+      restartInput = restartTeam === "A" ? seatA.input : seatB.input;
       match = advanceMatchClock(match, elapsedSeconds);
-      if (match.phase === "restartPending" && restartInput.action.pass) {
+      const takeRestart =
+        restartToTake?.kind === "throw-in"
+          ? restartInput.action.throwIn
+          : restartToTake?.kind === "kickoff"
+            ? restartInput.action.pass
+            : restartInput.action.pass || restartInput.action.shoot;
+      if (match.phase === "restartPending" && takeRestart) {
         match = startMatchRestart(match);
       }
       if (match.phase === "restartPending") {
@@ -312,17 +323,35 @@ export class GameRoomManager {
     }
     if (match.phase === "finished") return;
 
+    let actors = game.actors.map((actor) => ({ ...actor }));
+    let simulationEngine = game.engine;
+    if (
+      restartToTake &&
+      restartToTake.kind !== "kickoff" &&
+      match.phase === "inPlay"
+    ) {
+      const restartActor =
+        actors.find((actor) => actor.id === restartToTake?.takerId) ??
+        nearestActor(actors, restartToTake.team, restartToTake.position);
+      simulationEngine = releaseRestartBall(
+        simulationEngine,
+        restartActor,
+        restartToTake.kind,
+        restartInput.move
+      );
+    }
+
     const decisionA = decideFootballAI(
-      game.actors,
-      game.engine.ball,
+      actors,
+      simulationEngine.ball,
       "A",
       controlledPlayerIds.A,
       FIELD_BOUNDS,
       seatA.input.action.secondDefender
     );
     const decisionB = decideFootballAI(
-      game.actors,
-      game.engine.ball,
+      actors,
+      simulationEngine.ball,
       "B",
       controlledPlayerIds.B,
       FIELD_BOUNDS,
@@ -331,19 +360,18 @@ export class GameRoomManager {
     const aiByActor = new Map(
       [
         ...decisionA.filter((decision) =>
-          game.actors.some(
+          actors.some(
             (actor) => actor.id === decision.actorId && actor.teamId === "A"
           )
         ),
         ...decisionB.filter((decision) =>
-          game.actors.some(
+          actors.some(
             (actor) => actor.id === decision.actorId && actor.teamId === "B"
           )
         ),
       ].map((decision) => [decision.actorId, decision])
     );
 
-    let actors = game.actors.map((actor) => ({ ...actor }));
     const controls: Record<string, LocalControlIntent> = {
       [controlledPlayerIds.A]: seatA.input,
       [controlledPlayerIds.B]: seatB.input,
@@ -377,9 +405,9 @@ export class GameRoomManager {
     }
     actors = separatePlayerEntities(actors, FIELD_BOUNDS);
 
-    const previousBall = game.engine.ball;
+    const previousBall = simulationEngine.ball;
     const result = stepFootballEngine(
-      game.engine,
+      simulationEngine,
       actors,
       controlledPlayerIds.A,
       seatA.input,
@@ -398,10 +426,10 @@ export class GameRoomManager {
 
     let engine = result.state;
     if (match.phase === "restartPending" && match.restart) {
-      if (match.restart.kind === "kickoff") {
-        actors = resetLineupActors(actors, FIELD_BOUNDS);
-      }
-      const restartActor = nearestActor(actors, match.restart.team, match.restart.position);
+      actors = prepareRestartActors(actors, match.restart, FIELD_BOUNDS);
+      const restartActor =
+        actors.find((actor) => actor.id === match.restart?.takerId) ??
+        nearestActor(actors, match.restart.team, match.restart.position);
       const restartIndex = actors.findIndex((actor) => actor.id === restartActor.id);
       actors[restartIndex] = { ...restartActor, ...match.restart.position };
       engine = resetBallForRestart(engine, match.restart.position);
@@ -409,7 +437,7 @@ export class GameRoomManager {
         ...engine,
         ball: {
           ...engine.ball,
-          carrierId: restartActor.id,
+          carrierId: match.restart.kind === "kickoff" ? restartActor.id : null,
           lastTouchTeamId: restartActor.teamId,
         },
       };

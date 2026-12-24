@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { isLocalControlIntent } from "@ngwu/game-core";
 import {
   DISCONNECT_GRACE_MS,
   GameRoomManager,
@@ -103,6 +104,21 @@ describe("authoritative private match rooms", () => {
     expect(manager.getSnapshot(host.seat.code)?.game?.match.phase).toBe("finished");
     expect(manager.getTick(host.seat.code)).toBeNull();
     expect(manager.setInput("guest", idleIntent)).toBe(false);
+  });
+
+  it("accepts the additive throw-in control action while rejecting malformed values", () => {
+    expect(
+      isLocalControlIntent({
+        ...idleIntent,
+        action: { ...idleIntent.action, throwIn: true },
+      })
+    ).toBe(true);
+    expect(
+      isLocalControlIntent({
+        ...idleIntent,
+        action: { ...idleIntent.action, throwIn: "true" },
+      })
+    ).toBe(false);
   });
 
   it("automatically starts kickoff after the countdown and pauses the match clock until then", () => {

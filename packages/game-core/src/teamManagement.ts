@@ -4,7 +4,7 @@ import type {
   FootballFormation,
   Vector2,
 } from "./footballEngine.js";
-import type { MatchPhase } from "./matchRules.js";
+import type { MatchPhase, MatchRestart } from "./matchRules.js";
 import type { PitchBounds } from "./playerEntity.js";
 
 export const PLAYERS_PER_TEAM = 4;
@@ -197,6 +197,51 @@ export function resetLineupActors(
   });
 }
 
+export function prepareRestartActors(
+  actors: readonly LineupActor[],
+  restart: MatchRestart,
+  bounds: PitchBounds
+): LineupActor[] {
+  const reset = resetLineupActors(actors, bounds);
+  const teammates = reset.filter((actor) => actor.teamId === restart.team);
+  const taker =
+    teammates.find((actor) => actor.id === restart.takerId) ??
+    teammates.reduce<LineupActor | null>((nearest, actor) => {
+      if (
+        nearest === null ||
+        distanceSquared(restart.position, actor) <
+          distanceSquared(restart.position, nearest)
+      ) {
+        return actor;
+      }
+      return nearest;
+    }, null);
+  if (!taker) return reset;
+
+  const center = {
+    x: (bounds.minX + bounds.maxX) / 2,
+    y: (bounds.minY + bounds.maxY) / 2,
+  };
+  const facing =
+    restart.kind === "throw-in"
+      ? {
+          x: 0,
+          y: restart.position.y <= center.y ? 1 : -1,
+        }
+      : restart.kind === "corner"
+        ? normalizeVector({
+            x: center.x - restart.position.x,
+            y: center.y - restart.position.y,
+          })
+        : { x: restart.team === "A" ? 1 : -1, y: 0 };
+
+  return reset.map((actor) =>
+    actor.id === taker.id
+      ? { ...actor, ...restart.position, facing }
+      : actor
+  );
+}
+
 export function substitutePlayer(
   lineup: TeamLineup,
   outgoingNumber: number,
@@ -291,7 +336,19 @@ function shuffle<T>(values: readonly T[], random: () => number): T[] {
     const swapIndex = randomIndex(random, index + 1);
     [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
   }
+
   return result;
+}
+
+function distanceSquared(first: Vector2, second: Vector2): number {
+  return (first.x - second.x) ** 2 + (first.y - second.y) ** 2;
+}
+
+function normalizeVector(vector: Vector2): Vector2 {
+  const length = Math.hypot(vector.x, vector.y);
+  return length > 0
+    ? { x: vector.x / length, y: vector.y / length }
+    : { x: 1, y: 0 };
 }
 
 function randomIndex(random: () => number, length: number): number {

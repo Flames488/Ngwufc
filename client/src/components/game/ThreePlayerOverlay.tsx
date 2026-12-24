@@ -1,7 +1,11 @@
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 import type { Group, Mesh } from "three";
-import type { OnlineRoomSnapshot, TeamSide } from "@ngwu/game-core";
+import type {
+  MatchState,
+  OnlineRoomSnapshot,
+  TeamSide,
+} from "@ngwu/game-core";
 import {
   PITCH_VIEWPORT,
   toPitchOverlayPosition,
@@ -33,6 +37,7 @@ export interface ThreePlayerRenderSnapshot {
       readonly previousActions?: LocalActionIntent;
       readonly previousActorActions?: Readonly<Record<string, LocalActionIntent>>;
     };
+    readonly match?: Pick<MatchState, "phase" | "restart">;
     readonly controlledPlayerIds?: Readonly<Record<TeamSide, string>>;
   } | null;
 }
@@ -93,11 +98,13 @@ export function ThreePlayerOverlay({
     const movementSpeeds = new Map<string, number>();
     const actionAnimations = new Map<
       string,
-      { until: number; kind: "kick" | "tackle" | "slide" | "dive" }
+      { until: number; kind: "kick" | "tackle" | "slide" | "dive" | "throw-in" }
     >();
     const previousActions = new Map<string, LocalActionIntent>();
     const keeperThreats = new Map<string, boolean>();
     let previousServerTime = 0;
+    let previousFrameTime = 0;
+    let cameraFocus = { x: 480, y: 270 };
     let selectionRing: Mesh | null = null;
     let ballVisual: Mesh | null = null;
     let ballShadow: Mesh | null = null;
@@ -576,6 +583,10 @@ export function ThreePlayerOverlay({
           const animate = (time: number) => {
             if (!active || disposed || !renderer || !scene) return;
             try {
+              const frameSeconds = previousFrameTime
+                ? Math.min(0.1, Math.max(0, (time - previousFrameTime) / 1000))
+                : 1 / 60;
+              previousFrameTime = time;
               const currentSnapshot =
                 renderSnapshotRef?.current ?? snapshotRef.current;
               const game = currentSnapshot?.game ?? null;
@@ -588,6 +599,34 @@ export function ThreePlayerOverlay({
                   currentSnapshot?.eventMessage ?? "";
               }
               if (game) {
+                const restartPosition =
+                  game.match?.phase === "restartPending"
+                    ? game.match.restart?.position
+                    : null;
+                const trackingPosition =
+                  restartPosition ?? game.engine.ball.position;
+                const trackingOverlay = toPitchOverlayPosition(
+                  trackingPosition.x,
+                  trackingPosition.y
+                );
+                const nextFocus = {
+                  x: 480 + THREE.MathUtils.clamp((trackingOverlay.x - 480) * 0.14, -36, 36),
+                  y: 270 + THREE.MathUtils.clamp((trackingOverlay.y - 270) * 0.14, -24, 24),
+                };
+                cameraFocus = {
+                  x: THREE.MathUtils.damp(cameraFocus.x, nextFocus.x, 3.4, frameSeconds),
+                  y: THREE.MathUtils.damp(cameraFocus.y, nextFocus.y, 3.4, frameSeconds),
+                };
+                camera.position.set(cameraFocus.x, cameraFocus.y - 425, 650);
+                camera.lookAt(cameraFocus.x, cameraFocus.y, 0);
+                camera.zoom = THREE.MathUtils.damp(
+                  camera.zoom,
+                  restartPosition ? 1.035 : 1,
+                  3.4,
+                  frameSeconds
+                );
+                camera.updateProjectionMatrix();
+
                 const serverTime = currentSnapshot?.serverTime ?? 0;
                 if (serverTime !== previousServerTime) {
                   const elapsedSeconds =
@@ -620,6 +659,8 @@ export function ThreePlayerOverlay({
                       actionAnimations.set(actor.id, { until: time + 420, kind: "slide" });
                     } else if (action?.tackle && !previousAction?.tackle) {
                       actionAnimations.set(actor.id, { until: time + 360, kind: "tackle" });
+                    } else if (action?.throwIn && !previousAction?.throwIn) {
+                      actionAnimations.set(actor.id, { until: time + 620, kind: "throw-in" });
                     } else if (
                       (action?.shoot && !previousAction?.shoot) ||
                       (action?.pass && !previousAction?.pass) ||
@@ -690,21 +731,29 @@ export function ThreePlayerOverlay({
                     ? Math.sin(time * gaitFrequency) * gaitAmplitude
                     : 0;
                   const dribbleTap = dribbling && moving ? Math.sin(time * 0.01) * 0.18 : 0;
+                  const actionDuration =
+                    actionAnimation?.kind === "throw-in" ? 620 : 420;
                   const actionPhase = actionActive
                     ? Math.sin(
-                        (1 - (actionAnimation!.until - time) / 420) * Math.PI
+                        (1 - (actionAnimation!.until - time) / actionDuration) *
+                          Math.PI
                       )
                     : 0;
-                  rig.leftLeg.rotation.x =
-                    gait + dribbleTap + (actionAnimation?.kind === "kick" ? actionPhase * 1.1 : 0);
-                  rig.rightLeg.rotation.x =
-                    -gait - dribbleTap + (actionAnimation?.kind === "kick" ? actionPhase * 0.25 : 0);
-                  rig.leftArm.rotation.x = -gait * 0.7;
-                  rig.rightArm.rotation.x = gait * 0.7;
                   const isTackling =
                     actionActive && actionAnimation?.kind === "tackle";
                   const isSliding = actionActive && actionAnimation?.kind === "slide";
                   const isDiving = actionActive && actionAnimation?.kind === "dive";
+                  const isThrowing = actionActive && actionAnimation?.kind === "throw-in";
+                  rig.leftLeg.rotation.x =
+                    gait + dribbleTap + (actionAnimation?.kind === "kick" ? actionPhase * 1.1 : 0);
+                  rig.rightLeg.rotation.x =
+                    -gait - dribbleTap + (actionAnimation?.kind === "kick" ? actionPhase * 0.25 : 0);
+                  rig.leftArm.rotation.x = isThrowing
+                    ? -2.4 * actionPhase
+                    : -gait * 0.7;
+                  rig.rightArm.rotation.x = isThrowing
+                    ? -2.4 * actionPhase
+                    : gait * 0.7;
                   const diveDirection =
                     game.engine.ball.position.y < actor.y ? -1 : 1;
                   rig.body.rotation.x =

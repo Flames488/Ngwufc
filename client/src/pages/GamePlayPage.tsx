@@ -270,8 +270,8 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
             <span>
               {matchState.restart.kind === "kickoff" &&
               matchState.restartCountdownSeconds !== null
-                ? `Players return to formation. Kickoff starts automatically in ${Math.ceil(matchState.restartCountdownSeconds)} seconds; Restart starts it sooner.`
-                : "Make manual Team A substitutions during this stoppage, then press Space/P or Restart to continue."}
+                ? `Kickoff starts automatically in ${Math.ceil(matchState.restartCountdownSeconds)} seconds; use Kickoff to start sooner.`
+                : `${matchState.restart.kind === "throw-in" ? "Aim with the joystick and use Throw In" : "Take the restart"} or wait for the automatic restart.`}
             </span>
           </div>
           <label>
@@ -361,6 +361,12 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
                 onIntentChange={setControlIntent}
                 playerTeam="A"
                 possessionTeamId={possessionTeamId}
+                restartKind={
+                  gameMode === "match" ? matchState.restart?.kind : null
+                }
+                restartTeam={
+                  gameMode === "match" ? matchState.restart?.team : null
+                }
                 passLabel={
                   gameMode === "match" &&
                   matchState.phase === "restartPending"

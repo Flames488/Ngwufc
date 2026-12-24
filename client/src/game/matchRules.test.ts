@@ -15,8 +15,10 @@ import {
 
 const bounds = { minX: 0, maxX: 960, minY: 0, maxY: 540 };
 const actors: FootballActor[] = [
-  { id: "home-1", teamId: "A", x: 200, y: 200, radius: 28, facing: { x: 1, y: 0 } },
-  { id: "away-1", teamId: "B", x: 700, y: 300, radius: 28, facing: { x: -1, y: 0 } },
+  { id: "home-keeper", teamId: "A", role: "goalkeeper", x: 80, y: 270, radius: 28, facing: { x: 1, y: 0 } },
+  { id: "home-forward", teamId: "A", role: "forward", x: 200, y: 200, radius: 28, facing: { x: 1, y: 0 } },
+  { id: "away-keeper", teamId: "B", role: "goalkeeper", x: 880, y: 270, radius: 28, facing: { x: -1, y: 0 } },
+  { id: "away-midfielder", teamId: "B", role: "midfielder", x: 700, y: 300, radius: 28, facing: { x: -1, y: 0 } },
 ];
 
 function outEvent(
@@ -87,7 +89,7 @@ describe("match rules", () => {
     expect(resumed.elapsedSeconds).toBe(state.elapsedSeconds);
   });
 
-  it("awards a kick-in to the team that did not touch the ball last", () => {
+  it("awards a throw-in to the team that did not touch the ball last", () => {
     const state = startMatchRestart(createMatchState("A", bounds));
     const ball = { ...createFootballEngineState().ball, lastTouchTeamId: "A" };
     const result = applyMatchEvents(
@@ -98,14 +100,34 @@ describe("match rules", () => {
       actors
     );
 
-    expect(result.restart).toEqual({
-      kind: "kick-in",
+    expect(result.restart).toMatchObject({
+      kind: "throw-in",
       team: "B",
-      position: { x: 120, y: ball.radius },
+      takerId: "away-midfielder",
+      position: { x: 120, y: bounds.minY },
+    });
+    expect(result.restartCountdownSeconds).toBeGreaterThan(0);
+  });
+
+  it("awards bottom touchline throw-ins to the opposite team with a restart taker", () => {
+    const state = startMatchRestart(createMatchState("A", bounds));
+    const result = applyMatchEvents(
+      state,
+      [outEvent("bottom", { x: 840, y: 544 })],
+      { ...createFootballEngineState().ball, lastTouchTeamId: "B" },
+      bounds,
+      actors
+    );
+
+    expect(result.restart).toMatchObject({
+      kind: "throw-in",
+      team: "A",
+      takerId: "home-forward",
+      position: { x: 840, y: bounds.maxY },
     });
   });
 
-  it("awards corners and goal kicks from the defending team's last touch", () => {
+  it("assigns corners to an attacker and goal kicks to the defending goalkeeper", () => {
     const state = startMatchRestart(createMatchState("A", bounds));
     const defenderTouched = {
       ...createFootballEngineState().ball,
@@ -118,10 +140,11 @@ describe("match rules", () => {
       bounds,
       actors
     );
-    expect(corner.restart).toEqual({
+    expect(corner.restart).toMatchObject({
       kind: "corner",
       team: "A",
-      position: { x: 960 - defenderTouched.radius, y: defenderTouched.radius },
+      takerId: "home-forward",
+      position: { x: bounds.maxX, y: bounds.minY },
     });
 
     const attackerTouched = { ...defenderTouched, lastTouchTeamId: "A" };
@@ -132,11 +155,59 @@ describe("match rules", () => {
       bounds,
       actors
     );
-    expect(goalKick.restart).toEqual({
+    expect(goalKick.restart).toMatchObject({
       kind: "goal-kick",
       team: "B",
+      takerId: "away-keeper",
       position: { x: 880, y: 270 },
     });
+
+    const leftCorner = applyMatchEvents(
+      state,
+      [outEvent("left", { x: -4, y: 520 })],
+      { ...defenderTouched, lastTouchTeamId: "A" },
+      bounds,
+      actors
+    );
+    expect(leftCorner.restart).toMatchObject({
+      kind: "corner",
+      team: "B",
+      position: { x: bounds.minX, y: bounds.maxY },
+    });
+
+    const leftGoalKick = applyMatchEvents(
+      state,
+      [outEvent("left", { x: -4, y: 270 })],
+      { ...defenderTouched, lastTouchTeamId: "B" },
+      bounds,
+      actors
+    );
+    expect(leftGoalKick.restart).toMatchObject({
+      kind: "goal-kick",
+      team: "A",
+      takerId: "home-keeper",
+    });
+  });
+
+  it("automatically resumes a non-kickoff restart without advancing its paused clock", () => {
+    const state = startMatchRestart(createMatchState("A", bounds));
+    const restart = applyMatchEvents(
+      state,
+      [outEvent("top", { x: 120, y: -4 })],
+      { ...createFootballEngineState().ball, lastTouchTeamId: "A" },
+      bounds,
+      actors
+    );
+
+    expect(restart.phase).toBe("restartPending");
+    const paused = advanceMatchClock(restart, 5);
+    expect(paused.phase).toBe("restartPending");
+    expect(paused.elapsedSeconds).toBe(state.elapsedSeconds);
+
+    const resumed = advanceMatchClock(paused, 1);
+    expect(resumed.phase).toBe("inPlay");
+    expect(resumed.restart).toBeNull();
+    expect(resumed.elapsedSeconds).toBe(state.elapsedSeconds);
   });
 
   it("ends only when requested and then stops the elapsed clock", () => {

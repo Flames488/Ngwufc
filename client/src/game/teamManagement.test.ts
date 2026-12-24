@@ -6,6 +6,7 @@ import {
   createManualLineup,
   getStartingPosition,
   PLAYERS_PER_TEAM,
+  prepareRestartActors,
   resetLineupActors,
   setLineupFormation,
   substitutePlayer,
@@ -165,5 +166,24 @@ describe("team management", () => {
     expect(reset.every(({ velocityX, velocityY, stamina }) =>
       velocityX === 0 && velocityY === 0 && stamina === 1
     )).toBe(true);
+
+    const prepared = prepareRestartActors(
+      actors,
+      {
+        kind: "goal-kick",
+        team: "B",
+        position: { x: 80, y: 270 },
+        takerId: "player-2",
+      },
+      bounds
+    );
+    expect(prepared.find(({ id }) => id === "player-2")).toMatchObject({
+      role: "goalkeeper",
+      x: 80,
+      y: 270,
+      facing: { x: -1, y: 0 },
+    });
+    expect(new Set(prepared.filter(({ teamId }) => teamId === "A").map(({ x, y }) => `${x}:${y}`)).size)
+      .toBe(4);
   });
 });

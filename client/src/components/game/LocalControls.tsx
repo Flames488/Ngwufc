@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import type { RestartKind } from "@ngwu/game-core";
 import type { TeamSide } from "../../data/roster";
 import {
   actionIntentFromKey,
@@ -26,6 +27,8 @@ interface LocalControlsProps {
   passLabel?: string;
   playerTeam?: TeamSide;
   possessionTeamId?: TeamSide | null;
+  restartKind?: RestartKind | null;
+  restartTeam?: TeamSide | null;
 }
 
 interface ActionButtonDefinition {
@@ -66,6 +69,8 @@ export function LocalControls({
   passLabel = "Pass",
   playerTeam = "A",
   possessionTeamId = null,
+  restartKind = null,
+  restartTeam = null,
 }: LocalControlsProps) {
   const pressedKeysRef = useRef(new Set<string>());
   const joystickMoveRef = useRef(IDLE_CONTROL_INTENT.move);
@@ -252,12 +257,27 @@ export function LocalControls({
     emitIntent();
   }, [attacking, emitIntent]);
 
-  const actions: readonly ActionButtonDefinition[] =
-    passLabel === "Restart"
-      ? [{ action: "pass", label: passLabel, primary: true }]
-      : attacking
-        ? ATTACK_ACTIONS
-        : DEFEND_ACTIONS;
+  const restartActions: readonly ActionButtonDefinition[] = [
+    {
+      action: restartKind === "throw-in" ? "throwIn" : "pass",
+      label:
+        restartKind === "throw-in"
+          ? "Throw In"
+          : restartKind === "corner"
+            ? "Cross"
+            : restartKind === "goal-kick"
+              ? "Goal Kick"
+              : "Kickoff",
+      primary: true,
+    },
+  ];
+  const actions: readonly ActionButtonDefinition[] = restartKind
+    ? restartTeam === playerTeam
+      ? restartActions
+      : []
+    : attacking
+      ? ATTACK_ACTIONS
+      : DEFEND_ACTIONS;
   const controlStyle = {
     "--ngwu-control-opacity": preferences.buttonOpacity,
     "--ngwu-control-scale": preferences.layout === "compact" ? 0.88 : 1,
@@ -360,10 +380,16 @@ export function LocalControls({
             className="ngwu-control-action-cluster"
             key={attacking ? "attack" : "defend"}
             role="group"
-            aria-label={attacking ? "Attacking actions" : "Defending actions"}
+            aria-label={
+              restartKind
+                ? `${restartKind} actions`
+                : attacking
+                  ? "Attacking actions"
+                  : "Defending actions"
+            }
           >
             <span className="ngwu-control-context">
-              {attacking ? "ATTACK" : "DEFEND"}
+              {restartKind ? "RESTART" : attacking ? "ATTACK" : "DEFEND"}
             </span>
             {actions.map(({ action, label, primary }) => (
               <ControlActionButton
@@ -382,8 +408,11 @@ export function LocalControls({
         </>
       ) : null}
       <p className="ngwu-control-hint">
-        Move with the joystick or WASD/arrow keys. Hold Shoot to charge; hold
-        and swipe Shoot for a power shot.
+        {restartKind === "throw-in"
+          ? "Aim with the joystick, then use Throw In or press T."
+          : restartKind
+            ? "Aim with the joystick, then take the restart."
+            : "Move with the joystick or WASD/arrow keys. Hold Shoot to charge; hold and swipe Shoot for a power shot."}
       </p>
     </div>
   );

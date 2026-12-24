@@ -99,21 +99,31 @@ const ACTION_KEYS = [
   "sprint",
   "secondDefender",
   "clear",
+  "throwIn",
 ] as const;
+const REQUIRED_ACTION_KEYS = ACTION_KEYS.filter((key) => key !== "throwIn");
 
 export function isLocalControlIntent(value: unknown): value is LocalControlIntent {
   if (
     !isRecord(value) ||
-    !hasOnlyKeys(value, ["move", "action"]) ||
-    !isRecord(value.move) ||
-    !hasOnlyKeys(value.move, ["x", "y"]) ||
-    !isRecord(value.action) ||
-    !hasOnlyKeys(value.action, ACTION_KEYS)
+    !hasOnlyKeys(value, ["move", "action"])
   ) {
     return false;
   }
 
-  const { x, y } = value.move;
+  const move = value.move;
+  const action = value.action;
+  if (
+    !isRecord(move) ||
+    !hasOnlyKeys(move, ["x", "y"]) ||
+    !isRecord(action) ||
+    !hasOnlyAllowedKeys(action, ACTION_KEYS) ||
+    !REQUIRED_ACTION_KEYS.every((key) => Object.hasOwn(action, key))
+  ) {
+    return false;
+  }
+
+  const { x, y } = move;
   if (
     typeof x !== "number" ||
     !Number.isFinite(x) ||
@@ -125,7 +135,6 @@ export function isLocalControlIntent(value: unknown): value is LocalControlInten
     return false;
   }
 
-  const action = value.action;
   if (
     typeof action.shotPower !== "number" ||
     !Number.isFinite(action.shotPower) ||
@@ -138,6 +147,7 @@ export function isLocalControlIntent(value: unknown): value is LocalControlInten
   return ACTION_KEYS.every(
     (key) =>
       key === "shotPower" ||
+      (key === "throwIn" && action[key] === undefined) ||
       typeof action[key] === "boolean"
   );
 }
@@ -152,4 +162,11 @@ function hasOnlyKeys(
 ): boolean {
   const keys = Object.keys(value);
   return keys.length === allowedKeys.length && keys.every((key) => allowedKeys.includes(key));
+}
+
+function hasOnlyAllowedKeys(
+  value: Record<string, unknown>,
+  allowedKeys: readonly string[]
+): boolean {
+  return Object.keys(value).every((key) => allowedKeys.includes(key));
 }

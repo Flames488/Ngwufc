@@ -44,6 +44,7 @@ export interface FootballActorIntent {
 
 export type BallStatus = "inPlay" | "out" | "goal";
 export type PitchSide = "left" | "right" | "top" | "bottom";
+export type RestartBallKind = "throw-in" | "corner" | "goal-kick";
 
 export interface GoalMouth {
   readonly id: string;
@@ -207,6 +208,44 @@ export function resetBallForRestart(
   return {
     ...state,
     ball: createFootballEngineState(position, state.ball.radius).ball,
+  };
+}
+
+export function releaseRestartBall(
+  state: FootballEngineState,
+  actor: FootballActor,
+  kind: RestartBallKind,
+  requestedDirection: Vector2
+): FootballEngineState {
+  const direction = normalize(requestedDirection, normalize(actor.facing));
+  const launch = {
+    "throw-in": { speed: 185, verticalVelocity: 340 },
+    corner: { speed: 285, verticalVelocity: 300 },
+    "goal-kick": { speed: 370, verticalVelocity: 125 },
+  }[kind];
+
+  return {
+    ...state,
+    previousActions: {
+      ...IDLE_CONTROL_INTENT.action,
+      ...(kind === "throw-in" ? { throwIn: true } : {}),
+    },
+    ball: {
+      ...state.ball,
+      velocity: {
+        x: direction.x * launch.speed,
+        y: direction.y * launch.speed,
+      },
+      height: 0,
+      verticalVelocity: launch.verticalVelocity,
+      carrierId: null,
+      lastTouchTeamId: actor.teamId,
+      pickupBlockedPlayerId: actor.id,
+      pickupBlockedSeconds: 0.45,
+      acceleration: ZERO,
+      accelerationSeconds: 0,
+      status: "inPlay",
+    },
   };
 }
 

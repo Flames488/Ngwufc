@@ -20,6 +20,7 @@ describe("local control intents", () => {
     expect(actionIntentFromKey("Shift")).toBe("sprint");
     expect(actionIntentFromKey("c")).toBe("secondDefender");
     expect(actionIntentFromKey("r")).toBe("clear");
+    expect(actionIntentFromKey("t")).toBe("throwIn");
     expect(actionIntentFromKey("Tab")).toBeNull();
   });
 

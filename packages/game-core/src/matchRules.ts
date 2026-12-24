@@ -7,13 +7,14 @@ import type {
 } from "./footballEngine.js";
 import type { PitchBounds } from "./playerEntity.js";
 
-export type RestartKind = "kickoff" | "kick-in" | "corner" | "goal-kick";
+export type RestartKind = "kickoff" | "throw-in" | "corner" | "goal-kick";
 export type MatchPhase = "restartPending" | "inPlay" | "finished";
 
 export interface MatchRestart {
   readonly kind: RestartKind;
   readonly team: TeamSide;
   readonly position: Vector2;
+  readonly takerId?: string;
 }
 
 export interface MatchState {
@@ -26,6 +27,7 @@ export interface MatchState {
 }
 
 export const KICKOFF_COUNTDOWN_SECONDS = 3;
+export const RESTART_TIMEOUT_SECONDS = 6;
 
 export function createMatchState(
   initialKickoffTeam: TeamSide,
@@ -51,7 +53,7 @@ export function advanceMatchClock(
 ): MatchState {
   if (
     state.phase === "restartPending" &&
-    state.restart?.kind === "kickoff" &&
+    state.restart &&
     state.restartCountdownSeconds !== null &&
     Number.isFinite(elapsedSeconds) &&
     elapsedSeconds > 0
@@ -144,7 +146,7 @@ export function applyMatchEvents(
     ...state,
     phase: "restartPending",
     restart,
-    restartCountdownSeconds: null,
+    restartCountdownSeconds: RESTART_TIMEOUT_SECONDS,
     lastEvent: `${restart.kind} · Team ${restart.team}`,
   };
 }
@@ -173,44 +175,69 @@ function getBoundaryRestart(
       ball.lastTouchTeamId === "A" || ball.lastTouchTeamId === "B"
         ? opposingTeam(ball.lastTouchTeamId)
         : nearestActorTeam(position, actors);
+    const restartPosition = {
+      x: clamp(position.x, bounds.minX + radius, bounds.maxX - radius),
+      y: side === "top" ? bounds.minY : bounds.maxY,
+    };
     return {
-      kind: "kick-in",
+      kind: "throw-in",
       team,
-      position: {
-        x: clamp(position.x, bounds.minX + radius, bounds.maxX - radius),
-        y:
-          side === "top"
-            ? bounds.minY + radius
-            : bounds.maxY - radius,
-      },
+      position: restartPosition,
+      ...getTaker(team, "throw-in", restartPosition, actors),
     };
   }
 
   if (ball.lastTouchTeamId === defendingTeam) {
+    const restartPosition = {
+      x: side === "left" ? bounds.minX : bounds.maxX,
+      y: position.y <= centerY ? bounds.minY : bounds.maxY,
+    };
     return {
       kind: "corner",
       team: attackTeam,
-      position: {
-        x: side === "left" ? bounds.minX + radius : bounds.maxX - radius,
-        y:
-          position.y <= centerY
-            ? bounds.minY + radius
-            : bounds.maxY - radius,
-      },
+      position: restartPosition,
+      ...getTaker(attackTeam, "corner", restartPosition, actors),
     };
   }
 
+  const restartPosition = {
+    x:
+      side === "left"
+        ? bounds.minX + Math.max(radius, 80)
+        : bounds.maxX - Math.max(radius, 80),
+    y: centerY,
+  };
   return {
     kind: "goal-kick",
     team: defendingTeam,
-    position: {
-      x:
-        side === "left"
-          ? bounds.minX + Math.max(radius, 80)
-          : bounds.maxX - Math.max(radius, 80),
-      y: centerY,
-    },
+    position: restartPosition,
+    ...getTaker(defendingTeam, "goal-kick", restartPosition, actors),
   };
+}
+
+function getTaker(
+  team: TeamSide,
+  kind: Exclude<RestartKind, "kickoff">,
+  position: Vector2,
+  actors: readonly FootballActor[]
+): Pick<MatchRestart, "takerId"> {
+  const teammates = actors.filter((actor) => actor.teamId === team);
+  const preferred = teammates.filter((actor) => {
+    if (kind === "goal-kick") return actor.role === "goalkeeper";
+    if (kind === "corner") return actor.role === "forward";
+    return actor.role !== "goalkeeper";
+  });
+  const candidates = preferred.length > 0 ? preferred : teammates;
+  const taker = candidates.reduce<FootballActor | null>((nearest, actor) => {
+    if (
+      nearest === null ||
+      distanceSquared(position, actor) < distanceSquared(position, nearest)
+    ) {
+      return actor;
+    }
+    return nearest;
+  }, null);
+  return taker ? { takerId: taker.id } : {};
 }
 
 function nearestActorTeam(
