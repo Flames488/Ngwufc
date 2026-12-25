@@ -74,7 +74,7 @@ export function OnlinePhaserPitch({
           create(): void {
             const width = this.scale.width;
             const height = this.scale.height;
-            const inset = 28;
+            const inset = 8;
             this.cameras.main.setBackgroundColor("#245b37");
             this.drawPitch(width, height, inset);
 

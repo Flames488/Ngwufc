@@ -88,6 +88,52 @@ describe("local keyboard and touch controls", () => {
     expect(screen.queryByRole("button", { name: "Goal Kick" })).toBeNull();
   });
 
+  it("lets a throw-in taker select a receiver and previews that player's direction", () => {
+    const onIntentChange = vi.fn();
+    const onRestartReceiverSelect = vi.fn();
+    const receivers = [
+      { id: "player-3", number: 3, direction: { x: 0.6, y: -0.8 } },
+      { id: "player-5", number: 5, direction: { x: -0.8, y: -0.6 } },
+    ];
+    const props = {
+      intent: IDLE_CONTROL_INTENT,
+      onIntentChange,
+      playerTeam: "A" as const,
+      restartKind: "throw-in" as const,
+      restartTeam: "A" as const,
+      restartReceivers: receivers,
+      selectedRestartReceiverId: "player-3",
+      onRestartReceiverSelect,
+    };
+    const view = render(<LocalControls {...props} />);
+
+    const selected = screen.getByRole("button", {
+      name: "Throw to teammate #3",
+    });
+    expect(selected.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", {
+      name: "Throw to teammate #5",
+    }));
+
+    expect(onRestartReceiverSelect).toHaveBeenCalledWith("player-5");
+    expect(onIntentChange).toHaveBeenLastCalledWith({
+      move: { x: -0.8, y: -0.6 },
+      action: IDLE_CONTROL_INTENT.action,
+    });
+
+    view.rerender(
+      <LocalControls
+        {...props}
+        selectedRestartReceiverId="player-5"
+      />
+    );
+    expect(
+      screen.getByRole("button", { name: "Throw to teammate #5" })
+        .getAttribute("aria-pressed")
+    ).toBe("true");
+  });
+
   it("returns the fixed joystick to centre and permits a simultaneous action", () => {
     enablePointerEvents();
     const onIntentChange = vi.fn();

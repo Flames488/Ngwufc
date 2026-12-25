@@ -37,6 +37,7 @@ import { PITCH_VIEWPORT } from "../../game/pitchViewport";
 import { FIELD_BOUNDS, PROTOTYPE_GOALS } from "../../game/pitchGeometry";
 import {
   createLineupActors,
+  findRestartReceiverForAim,
   prepareRestartActors,
   type LineupActor,
   type TeamLineups,
@@ -173,7 +174,7 @@ export function PhaserPitch({
           create(): void {
             const width = this.scale.width;
             const height = this.scale.height;
-            const inset = 28;
+            const inset = 8;
             this.playerEntities = this.getInitialPlayers();
             this.controlledPlayerId =
               this.playerEntities.find((player) => player.player.number === playerNumber)?.id ??
@@ -346,11 +347,22 @@ export function PhaserPitch({
                     (player) => player.id === restartToTake.takerId
                   ) ??
                   this.nearestPlayer(restartToTake.team, restartToTake.position);
+                const receiver =
+                  restartToTake.kind === "throw-in"
+                    ? findRestartReceiverForAim(
+                        this.playerEntities,
+                        restartToTake,
+                        restartControl.move
+                      )
+                    : undefined;
                 this.footballState = releaseRestartBall(
                   this.footballState,
                   restartPlayer,
                   restartToTake.kind,
-                  restartControl.move
+                  restartControl.move,
+                  receiver
+                    ? { x: receiver.x, y: receiver.y }
+                    : undefined
                 );
               }
               control =

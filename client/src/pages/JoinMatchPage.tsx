@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import {
+  createRestartReceiverOptions,
   IDLE_CONTROL_INTENT,
   formatMatchClock,
   type LocalControlIntent,
@@ -65,6 +66,8 @@ export function JoinMatchPage({ onNavigate }: JoinMatchPageProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [controlIntent, setControlIntent] =
     useState<LocalControlIntent>(IDLE_CONTROL_INTENT);
+  const [selectedRestartReceiverId, setSelectedRestartReceiverId] =
+    useState<string | null>(null);
   const socketRef = useRef<OnlineSocket | null>(null);
   const credentialsRef = useRef<OnlineSeatCredentials | null>(null);
   const controlIntentRef = useRef(controlIntent);
@@ -72,6 +75,10 @@ export function JoinMatchPage({ onNavigate }: JoinMatchPageProps) {
   useEffect(() => {
     controlIntentRef.current = controlIntent;
   }, [controlIntent]);
+
+  useEffect(() => {
+    setSelectedRestartReceiverId(null);
+  }, [snapshot?.game?.match.phase, snapshot?.game?.match.restart]);
 
   useEffect(() => {
     return () => {
@@ -254,6 +261,13 @@ export function JoinMatchPage({ onNavigate }: JoinMatchPageProps) {
   )?.teamId;
   const possessionTeamId: TeamSide | null =
     possessionTeam === "A" || possessionTeam === "B" ? possessionTeam : null;
+  const onlineRestartReceivers =
+    game?.match.restart?.kind === "throw-in" && game.actors
+      ? createRestartReceiverOptions(
+          game.actors,
+          game.match.restart
+        )
+      : [];
 
   return (
     <section className="ngwu-container ngwu-page" aria-label="Private online match lobby">
@@ -428,6 +442,9 @@ export function JoinMatchPage({ onNavigate }: JoinMatchPageProps) {
                 possessionTeamId={possessionTeamId}
                 restartKind={game.match.restart?.kind}
                 restartTeam={game.match.restart?.team}
+                restartReceivers={onlineRestartReceivers}
+                selectedRestartReceiverId={selectedRestartReceiverId}
+                onRestartReceiverSelect={setSelectedRestartReceiverId}
                 passLabel={
                   game.match.phase === "restartPending" ? "Restart" : "Pass"
                 }

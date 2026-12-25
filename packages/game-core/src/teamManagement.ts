@@ -43,6 +43,16 @@ export interface LineupActor extends FootballActor {
   readonly formation: Formation;
 }
 
+export interface RestartReceiverOption {
+  readonly id: string;
+  readonly number: number;
+  readonly direction: Vector2;
+}
+
+type RestartReceiverActor = Pick<LineupActor, "id" | "teamId" | "x" | "y"> & {
+  readonly player: Pick<RosterPlayer, "number">;
+};
+
 export interface LineupSelection {
   readonly starterNumbers: readonly number[];
   readonly goalkeeperNumber: number;
@@ -240,6 +250,58 @@ export function prepareRestartActors(
       ? { ...actor, ...restart.position, facing }
       : actor
   );
+}
+
+export function createRestartReceiverOptions(
+  actors: readonly RestartReceiverActor[],
+  restart: MatchRestart
+): RestartReceiverOption[] {
+  const taker = actors.find((actor) => actor.id === restart.takerId);
+  if (!taker || restart.kind !== "throw-in") return [];
+
+  return actors
+    .filter((actor) => actor.teamId === restart.team && actor.id !== taker.id)
+    .map((actor) => ({
+      actor,
+      distance: distanceSquared(taker, actor),
+      option: {
+        id: actor.id,
+        number: actor.player.number,
+        direction: normalizeVector({
+          x: actor.x - taker.x,
+          y: actor.y - taker.y,
+        }),
+      },
+    }))
+    .sort((first, second) => first.distance - second.distance)
+    .map(({ option }) => option);
+}
+
+export function findRestartReceiverForAim(
+  actors: readonly LineupActor[],
+  restart: MatchRestart,
+  requestedDirection: Vector2
+): LineupActor | undefined {
+  const directionLength = Math.hypot(
+    requestedDirection.x,
+    requestedDirection.y
+  );
+  if (directionLength <= 0.0001) return undefined;
+  const direction = {
+    x: requestedDirection.x / directionLength,
+    y: requestedDirection.y / directionLength,
+  };
+  const options = createRestartReceiverOptions(actors, restart);
+  const selected = options.reduce<{
+    id: string;
+    score: number;
+  } | null>((best, option) => {
+    const score =
+      option.direction.x * direction.x + option.direction.y * direction.y;
+    return best === null || score > best.score ? { id: option.id, score } : best;
+  }, null);
+  if (!selected || selected.score < 0.9) return undefined;
+  return actors.find((actor) => actor.id === selected.id);
 }
 
 export function substitutePlayer(

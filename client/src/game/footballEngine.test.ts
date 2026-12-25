@@ -465,6 +465,25 @@ describe("football engine", () => {
     expect(released.ball.verticalVelocity).toBeGreaterThan(0);
   });
 
+  it("uses the selected teammate's position to set a reachable throw-in trajectory", () => {
+    const state = createFootballEngineState({ x: 30, y: 50 });
+    const target = { x: 260, y: 30 };
+    const released = releaseRestartBall(
+      state,
+      home,
+      "throw-in",
+      { x: target.x - home.x, y: target.y - home.y },
+      target
+    );
+
+    expect(released.ball.velocity.x).toBeGreaterThan(185);
+    expect(released.ball.velocity.y).toBeLessThan(0);
+    expect(released.ball.verticalVelocity).toBeGreaterThan(0);
+    expect(
+      released.ball.velocity.y / released.ball.velocity.x
+    ).toBeCloseTo((target.y - home.y) / (target.x - home.x));
+  });
+
   it("releases goal kicks and corners toward the aim without leaving the ball owned", () => {
     const state = createFootballEngineState({ x: 90, y: 50 });
     const goalKick = releaseRestartBall(state, away, "goal-kick", { x: 0, y: 0 });

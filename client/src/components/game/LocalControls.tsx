@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import type { RestartKind } from "@ngwu/game-core";
+import type { RestartKind, RestartReceiverOption } from "@ngwu/game-core";
 import type { TeamSide } from "../../data/roster";
 import {
   actionIntentFromKey,
@@ -29,6 +29,9 @@ interface LocalControlsProps {
   possessionTeamId?: TeamSide | null;
   restartKind?: RestartKind | null;
   restartTeam?: TeamSide | null;
+  restartReceivers?: readonly RestartReceiverOption[];
+  selectedRestartReceiverId?: string | null;
+  onRestartReceiverSelect?: (receiverId: string) => void;
 }
 
 interface ActionButtonDefinition {
@@ -71,6 +74,9 @@ export function LocalControls({
   possessionTeamId = null,
   restartKind = null,
   restartTeam = null,
+  restartReceivers = [],
+  selectedRestartReceiverId = null,
+  onRestartReceiverSelect,
 }: LocalControlsProps) {
   const pressedKeysRef = useRef(new Set<string>());
   const joystickMoveRef = useRef(IDLE_CONTROL_INTENT.move);
@@ -404,6 +410,27 @@ export function LocalControls({
                 onShot={handleShot}
               />
             ))}
+            {restartKind === "throw-in" && restartTeam === playerTeam
+              ? restartReceivers.map((receiver) => (
+                  <button
+                    key={receiver.id}
+                    type="button"
+                    className="ngwu-restart-receiver"
+                    aria-label={`Throw to teammate #${receiver.number}`}
+                    aria-pressed={selectedRestartReceiverId === receiver.id}
+                    onClick={() => {
+                      onRestartReceiverSelect?.(receiver.id);
+                      joystickActiveRef.current =
+                        receiver.direction.x !== 0 ||
+                        receiver.direction.y !== 0;
+                      joystickMoveRef.current = receiver.direction;
+                      emitIntent();
+                    }}
+                  >
+                    #{receiver.number}
+                  </button>
+                ))
+              : null}
           </div>
         </>
       ) : null}

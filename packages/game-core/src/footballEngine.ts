@@ -215,14 +215,41 @@ export function releaseRestartBall(
   state: FootballEngineState,
   actor: FootballActor,
   kind: RestartBallKind,
-  requestedDirection: Vector2
+  requestedDirection: Vector2,
+  targetPosition?: Vector2
 ): FootballEngineState {
-  const direction = normalize(requestedDirection, normalize(actor.facing));
-  const launch = {
+  const targetDirection =
+    targetPosition === undefined
+      ? requestedDirection
+      : {
+          x: targetPosition.x - actor.x,
+          y: targetPosition.y - actor.y,
+        };
+  const direction = normalize(targetDirection, normalize(actor.facing));
+  const defaultLaunch = {
     "throw-in": { speed: 185, verticalVelocity: 340 },
     corner: { speed: 285, verticalVelocity: 300 },
     "goal-kick": { speed: 370, verticalVelocity: 125 },
   }[kind];
+  const targetDistance =
+    targetPosition === undefined
+      ? 0
+      : Math.hypot(targetPosition.x - actor.x, targetPosition.y - actor.y);
+  const throwFlightSeconds = 0.75;
+  const launch =
+    kind === "throw-in" && targetDistance > 0
+      ? {
+          speed: Math.min(
+            MAX_BALL_SPEED,
+            Math.max(
+              defaultLaunch.speed,
+              targetDistance / throwFlightSeconds +
+                (BALL_FRICTION * throwFlightSeconds) / 2
+            )
+          ),
+          verticalVelocity: (BALL_GRAVITY * throwFlightSeconds) / 2,
+        }
+      : defaultLaunch;
 
   return {
     ...state,

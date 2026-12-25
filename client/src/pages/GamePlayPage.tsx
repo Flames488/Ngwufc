@@ -17,7 +17,9 @@ import {
 } from "../game/matchRules";
 import { releaseGameDisplay } from "../game/display";
 import {
+  createLineupActors,
   createFairLineup,
+  createRestartReceiverOptions,
   setLineupFormation,
   substitutePlayer,
   type Formation,
@@ -61,6 +63,8 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
     A: createFairLineup(TEAM_A_ROSTER),
     B: createFairLineup(TEAM_B_ROSTER),
   }));
+  const [selectedRestartReceiverId, setSelectedRestartReceiverId] =
+    useState<string | null>(null);
   const [kickoffTeam, setKickoffTeam] = useState<TeamSide>("A");
   const [matchState, setMatchState] = useState<MatchState>(() =>
     createMatchState("A", FIELD_BOUNDS)
@@ -114,6 +118,10 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
     if (isPortrait) setControlIntent(IDLE_CONTROL_INTENT);
   }, [isPortrait]);
 
+  useEffect(() => {
+    setSelectedRestartReceiverId(null);
+  }, [matchState.restart, matchState.phase]);
+
   useEffect(() => () => releaseGameDisplay(), []);
 
   const leaveGame = () => {
@@ -127,7 +135,7 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
   };
 
   const startLocalMatch = () => {
-    const firstKickoff: TeamSide = Math.random() < 0.5 ? "A" : "B";
+    const firstKickoff: TeamSide = "A";
     setControlIntent(IDLE_CONTROL_INTENT);
     setKickoffTeam(firstKickoff);
     setMatchState(createMatchState(firstKickoff, FIELD_BOUNDS));
@@ -176,6 +184,16 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
   const selectedIncoming =
     lineups.A.substitutes.find(({ number }) => number === Number(subIn))?.number ??
     lineups.A.substitutes[0]?.number;
+
+  const localRestart =
+    gameMode === "match" ? matchState.restart : null;
+  const localRestartReceivers =
+    localRestart?.kind === "throw-in"
+      ? createRestartReceiverOptions(
+          createLineupActors(lineups, FIELD_BOUNDS),
+          localRestart
+        )
+      : [];
 
   return (
     <section
@@ -367,6 +385,9 @@ export function GamePlayPage({ onNavigate }: GamePlayPageProps) {
                 restartTeam={
                   gameMode === "match" ? matchState.restart?.team : null
                 }
+                restartReceivers={localRestartReceivers}
+                selectedRestartReceiverId={selectedRestartReceiverId}
+                onRestartReceiverSelect={setSelectedRestartReceiverId}
                 passLabel={
                   gameMode === "match" &&
                   matchState.phase === "restartPending"

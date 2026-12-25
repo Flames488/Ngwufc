@@ -13,6 +13,7 @@ import {
   createMatchState,
   decideFootballAI,
   finishMatch,
+  findRestartReceiverForAim,
   isLocalControlIntent,
   releaseRestartBall,
   resetBallForRestart,
@@ -333,11 +334,22 @@ export class GameRoomManager {
       const restartActor =
         actors.find((actor) => actor.id === restartToTake?.takerId) ??
         nearestActor(actors, restartToTake.team, restartToTake.position);
+      const receiver =
+        restartToTake.kind === "throw-in"
+          ? findRestartReceiverForAim(
+              actors,
+              restartToTake,
+              restartInput.move
+            )
+          : undefined;
       simulationEngine = releaseRestartBall(
         simulationEngine,
         restartActor,
         restartToTake.kind,
-        restartInput.move
+        restartInput.move,
+        receiver
+          ? { x: receiver.x, y: receiver.y }
+          : undefined
       );
     }
 

@@ -4,6 +4,8 @@ import {
   createFairLineup,
   createLineupActors,
   createManualLineup,
+  findRestartReceiverForAim,
+  createRestartReceiverOptions,
   getStartingPosition,
   PLAYERS_PER_TEAM,
   prepareRestartActors,
@@ -185,5 +187,45 @@ describe("team management", () => {
     });
     expect(new Set(prepared.filter(({ teamId }) => teamId === "A").map(({ x, y }) => `${x}:${y}`)).size)
       .toBe(4);
+  });
+
+  it("offers only restart-team teammates as throw-in receivers with normalized aim", () => {
+    const bounds = { minX: 0, maxX: 960, minY: 0, maxY: 540 };
+    const lineups = {
+      A: createManualLineup(TEAM_A_ROSTER, {
+        starterNumbers: [1, 3, 5, 7],
+        goalkeeperNumber: 1,
+      }),
+      B: createManualLineup(TEAM_B_ROSTER, {
+        starterNumbers: [2, 4, 6, 8],
+        goalkeeperNumber: 2,
+      }),
+    };
+    const actors = createLineupActors(lineups, bounds);
+    const restart = {
+      kind: "throw-in" as const,
+      team: "A" as const,
+      position: { x: 400, y: bounds.minY },
+      takerId: "player-1",
+    };
+
+    const receivers = createRestartReceiverOptions(actors, restart);
+
+    expect(receivers).toHaveLength(3);
+    expect(receivers.some(({ id }) => id === restart.takerId)).toBe(false);
+    expect(receivers.every(({ id }) => id.startsWith("player-"))).toBe(true);
+    for (const receiver of receivers) {
+      const target = actors.find(({ id }) => id === receiver.id);
+      const taker = actors.find(({ id }) => id === restart.takerId);
+      if (!target || !taker) throw new Error("Restart actors were not created.");
+      expect(Math.hypot(receiver.direction.x, receiver.direction.y)).toBeCloseTo(1);
+      expect(receiver.direction).toEqual({
+        x: (target.x - taker.x) / Math.hypot(target.x - taker.x, target.y - taker.y),
+        y: (target.y - taker.y) / Math.hypot(target.x - taker.x, target.y - taker.y),
+      });
+    }
+    expect(
+      findRestartReceiverForAim(actors, restart, receivers[0]!.direction)?.id
+    ).toBe(receivers[0]!.id);
   });
 });

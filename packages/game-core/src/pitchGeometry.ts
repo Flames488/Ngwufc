@@ -1,10 +1,10 @@
 import { createPrototypeGoalMouths } from "./footballEngine.js";
 
 export const FIELD_BOUNDS = {
-  minX: 28,
-  maxX: 932,
-  minY: 28,
-  maxY: 512,
+  minX: 8,
+  maxX: 952,
+  minY: 8,
+  maxY: 532,
 } as const;
 
 export const PROTOTYPE_GOALS = createPrototypeGoalMouths(FIELD_BOUNDS);
